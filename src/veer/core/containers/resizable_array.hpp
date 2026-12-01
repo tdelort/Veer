@@ -141,7 +141,7 @@ namespace veer::containers
         if (size() > 0u)
         {
             // move all elems after insert 'count' elems to the right
-            for (size_t i = size() - 1; i >= index + 1; --i)
+            for (size_t i = size() - 1; i >= index; --i)
                 m_data[i + 1] = std::move(m_data[i]);
         }
 
@@ -166,7 +166,7 @@ namespace veer::containers
         if (size() > 0u)
         {
             // move all elems after insert 'count' elems to the right
-            for (size_t i = size() - 1; i >= index + count; --i)
+            for (size_t i = size() - 1; i >= index; --i)
                 m_data[i + count] = std::move(m_data[i]);
         }
 
@@ -257,8 +257,6 @@ namespace veer::containers
         for (size_t i = 0; i < _new_capacity; ++i)
             new (new_data + i) T();
 
-        std::vector<T> a;
-
         if (m_data != nullptr)
         {
             for (size_t i = 0; i < m_size; ++i)
@@ -288,6 +286,8 @@ namespace veer::containers
         if (m_data != nullptr)
         {
             m_allocator.deallocate(m_data);
+            m_data = nullptr;
+            m_capacity = 0u;
         }
     }
 
@@ -299,7 +299,7 @@ namespace veer::containers
     }
 
     template <typename ITERATOR, typename T>
-    ITERATOR find_if(ITERATOR _from, ITERATOR _to, std::function<bool(const T&)>& _predicate)
+    ITERATOR find_if(ITERATOR _from, ITERATOR _to, const std::function<bool(const T&)>& _predicate)
     {
         VEER_ASSERT(_to >= _from, "Iterator _from and _to swapped");
         VEER_ASSERT((_from == nullptr) == (_to == nullptr), "Iterator _from or _to is invalid");

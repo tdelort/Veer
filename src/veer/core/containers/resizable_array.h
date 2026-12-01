@@ -112,7 +112,6 @@ namespace veer::containers
         void grow();
         void grow(size_t _min_capacity_needed);
         void alloc(size_t _new_capacity);
-
     private:
         T* m_data{nullptr};
         size_t m_size{0u};
@@ -125,7 +124,7 @@ namespace veer::containers
     ITERATOR find(ITERATOR _from, ITERATOR _to, const T& _value);
 
     template <typename ITERATOR, typename T>
-    ITERATOR find_if(ITERATOR _from, ITERATOR _to, std::function<bool(const T&)>& _predicate);
+    ITERATOR find_if(ITERATOR _from, ITERATOR _to, const std::function<bool(const T&)>& _predicate);
 } // namespace veer::containers
 
 #include "resizable_array.hpp"

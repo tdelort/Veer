@@ -40,4 +40,12 @@ namespace veer
         { a.deallocate(p) };
     };
 
+    template<typename T>
+    struct less
+    {
+        constexpr bool operator()(const T& _lhs, const T& _rhs)
+        {
+            return _lhs < _rhs;
+        }
+    };
 } // namespace veer

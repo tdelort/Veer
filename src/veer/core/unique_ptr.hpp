@@ -53,7 +53,9 @@ namespace veer
     {
         ALLOCATOR allocator;
         static_assert(std::is_array_v<T> == false, "using unique_ptr for array is not supported (use unique_ptr<container> instead)");
-        T* ptr = new(allocator.allocate(sizeof(T))) T(std::forward<ARGS>(_args)...);
+
+        T* ptr = static_cast<T*>(allocator.allocate(sizeof(T)));
+        new(ptr) T(std::forward<ARGS>(_args)...);
 
         return unique_ptr<T,ALLOCATOR>(ptr, std::move(allocator));
     }
