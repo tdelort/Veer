@@ -108,6 +108,13 @@ namespace veer::containers
         void clear();
         void destroy();
 
+    public:
+        template <typename CHAR_TYPE>
+        int compare(const CHAR_TYPE* _str);
+
+        template <typename CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
+        int compare(base_string<CHAR_TYPE, OTHER_ALLOCATOR> _str);
+
     protected:
         void grow();
         void grow(size_t _min_capacity_needed);
@@ -141,6 +148,9 @@ namespace veer::containers
         }
     };
 
+
+    template <typename CHAR_TYPE>
+    int s_compare(const CHAR_TYPE* _a, const CHAR_TYPE* _b);
 } // namespace veer::containers
 
 #include "string.hpp"

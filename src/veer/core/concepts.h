@@ -43,7 +43,7 @@ namespace veer
     template<typename T>
     struct less
     {
-        constexpr bool operator()(const T& _lhs, const T& _rhs)
+        constexpr bool operator()(const T& _lhs, const T& _rhs) const
         {
             return _lhs < _rhs;
         }

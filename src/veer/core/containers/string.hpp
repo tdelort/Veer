@@ -206,6 +206,21 @@ namespace veer::containers
     }
 
     template <typename T, SystemAllocator ALLOCATOR>
+    template <typename CHAR_TYPE>
+    int base_string<T, ALLOCATOR>::compare(const CHAR_TYPE* _str)
+    {
+        return s_compare(c_str(), _str);
+    }
+
+    template <typename T, SystemAllocator ALLOCATOR>
+    template <typename CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
+    int base_string<T, ALLOCATOR>::compare(base_string<CHAR_TYPE, OTHER_ALLOCATOR> _str)
+    {
+        return compare(_str.c_str());
+    }
+        
+
+    template <typename T, SystemAllocator ALLOCATOR>
     void base_string<T, ALLOCATOR>::grow(size_t _min_capacity_needed)
     {
         static constexpr size_t s_default_capacity = 8ull;
@@ -247,5 +262,16 @@ namespace veer::containers
         // fill everything else with '\0'
         for (size_t i = m_size; i < new_capacity_with_null_char; ++i)
             m_data[i] = T();
+    }
+
+    template<typename CHAR_TYPE>
+    int s_compare(const CHAR_TYPE* _a, const CHAR_TYPE* _b)
+    {
+        for(size_t i = 0u; (_a[i] != '\0') && (_b[i] != '\0'); ++i)
+        {
+            if(_a[i] != _b[i])
+                return _a[i] - _b[i];
+        }
+        return 0u;
     }
 } // namespace veer::containers

@@ -2,6 +2,11 @@
 
 #include "stable_sorted_set.h"
 
+#if defined(_DEBUG)
+#include <veer/core/containers/resizable_array.h>
+#include <veer/core/containers/string.h>
+#endif // defined(_DEBUG)
+
 namespace veer::containers
 {
     template <typename T, typename C, SystemAllocator ALLOCATOR>
@@ -26,8 +31,11 @@ namespace veer::containers
     {
         clear();
 
-        // TODO : copy all (requires bulk operations)
-        VEER_ASSERT(false, "Not implemented")
+        // TODO : add bulk operations
+        for (const auto& value : _other)
+        {
+            insert(value);
+        }
 
         return *this;
     }
@@ -55,116 +63,275 @@ namespace veer::containers
     }
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
-    std::pair<typename stable_sorted_set<T, C, ALLOCATOR>::iterator, bool> stable_sorted_set<T, C, ALLOCATOR>::insert(T&& _val)
+    stable_sorted_set<T, C, ALLOCATOR>::inserted_iterator stable_sorted_set<T, C, ALLOCATOR>::insert(const T& _val)
+    {
+        T copy = _val;
+        return insert(std::move(copy));
+    }
+
+    template <typename T, typename C, SystemAllocator ALLOCATOR>
+    stable_sorted_set<T, C, ALLOCATOR>::inserted_iterator stable_sorted_set<T, C, ALLOCATOR>::insert(T&& _val)
     {
         // find
-        node* parent = nullptr;
-        node*& current = get_internal(_val, parent);
+        node_in_parent node_in_parent;
+        const bool found = try_get(_val, node_in_parent);
 
-        // insert
-        if (current != nullptr)
-            return std::make_pair(iterator(current), false);
+        node* inserted_or_found_node = node_in_parent.get(m_root);
 
-        node* inserted = m_allocator.allocate(sizeof(node));
-        new(inserted) node(std::move(_val), parent);
-
-        current = inserted;
-
-        // rebalance
-        while(current != nullptr)
+        // if not found, insert rebalance etc
+        if (!found)
         {
-            current->recompute_height_from_direct_children();
+            node* inserted = static_cast<node*>(m_allocator.allocate(sizeof(node)));
+            new (inserted) node(std::move(_val), node_in_parent.m_parent);
 
-            const int8_t balance = current->get_balance();
-            if (balance < -1 || balance > 1)
+            // set new node where it belongs
+            if (node_in_parent.m_parent == nullptr)
             {
-                // rebalance
-                const direction current_balance_direction = node::s_get_balance_direction(balance);
-                node*& higher_child = current->get_children(current_balance_direction);
-                const int8_t higher_child_balance = higher_child->get_balance();
-                const direction higher_child_balance_direction = node::s_get_balance_direction(higher_child_balance);
-
-                node*& current_ref_in_parent = s_get_node_ref_in_parent(current);
-
-                if (current_balance_direction == higher_child_balance_direction)
-                {
-                    s_simple_rotation(current_ref_in_parent, current_balance_direction);
-                }
-                else 
-                {
-                    s_double_rotation(current_ref_in_parent, current_balance_direction);
-                }
-
-                break;
+                m_root = inserted;
             }
-            current = current->m_parent;
+            else
+            {
+                node_in_parent.m_parent->set_children(inserted, node_in_parent.m_direction);
+            }
+
+            m_size++;
+
+            rebalance(inserted);
+
+            inserted_or_found_node = inserted;
         }
 
-        return std::make_pair(iterator(inserted), true);
+        return inserted_iterator{.m_iterator = iterator(inserted_or_found_node), .m_inserted = !found};
+    }
+
+    template <typename T, typename C, SystemAllocator ALLOCATOR>
+    stable_sorted_set<T, C, ALLOCATOR>::iterator stable_sorted_set<T, C, ALLOCATOR>::erase(iterator _it)
+    {
+        if (_it == end())
+            return end();
+
+        node* to_delete = _it.get_node();
+        node_in_parent to_delete_in_parent = get_node_in_parent(to_delete);
+
+        const node* right_child = to_delete->get_children(direction::right);
+        const node* left_child = to_delete->get_children(direction::left);
+        const size_t right_height = to_delete->get_children_height(direction::right);
+        const size_t left_height = to_delete->get_children_height(direction::left);
+        const direction highest_direction = right_height > left_height ? direction::right : direction::left;
+        const direction lowest_direction = s_get_other_direction(highest_direction);
+
+        node* lowest_imbalance = to_delete_in_parent.m_parent;
+
+        if (right_child == nullptr && left_child == nullptr)
+        {
+            // leaf
+            if (to_delete_in_parent.m_parent == nullptr)
+                m_root = nullptr;
+            else
+                to_delete_in_parent.m_parent->set_children(nullptr, to_delete_in_parent.m_direction);
+        }
+        else if (right_child == nullptr || left_child == nullptr)
+        {
+            // one child
+            node* child = to_delete->get_children(highest_direction);
+            if (to_delete_in_parent.m_parent == nullptr)
+            {
+                m_root = child;
+                child->m_parent = nullptr;
+            }
+            else
+            {
+                to_delete_in_parent.m_parent->set_children(child, to_delete_in_parent.m_direction);
+            }
+        }
+        else
+        {
+            // two children
+            node* to_swap = s_get_following_node_in_direction(to_delete, highest_direction);
+
+            lowest_imbalance = to_swap;
+
+            if(to_swap->m_parent != to_delete)
+            {
+                to_swap->m_parent->set_children(to_swap->get_children(highest_direction), lowest_direction);
+                lowest_imbalance = to_swap->m_parent;
+            }
+
+            if (to_delete_in_parent.m_parent == nullptr)
+            {
+                m_root = to_swap;
+                to_swap->m_parent = nullptr;
+            }
+            else
+            {
+                to_delete_in_parent.m_parent->set_children(to_swap, to_delete_in_parent.m_direction);
+            }
+
+            if(to_delete->get_children(lowest_direction) != to_swap)
+                to_swap->set_children(to_delete->get_children(lowest_direction), lowest_direction);
+
+            if(to_delete->get_children(highest_direction) != to_swap)
+                to_swap->set_children(to_delete->get_children(highest_direction), highest_direction);
+        }
+
+        m_size--;
+
+        std::destroy_at(to_delete);
+        m_allocator.deallocate(to_delete);
+
+        rebalance(lowest_imbalance);
+
+        return iterator(to_delete_in_parent.m_parent);
     }
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
     stable_sorted_set<T, C, ALLOCATOR>::iterator stable_sorted_set<T, C, ALLOCATOR>::get(const T& _val)
     {
-        node* dummy = nullptr;
-        return iterator(get_internal(_val, dummy));
+        node_in_parent node_in_parent;
+        if (try_get(_val, node_in_parent))
+            return iterator(node_in_parent.get(m_root));
+
+        return iterator(nullptr);
     }
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
     void stable_sorted_set<T, C, ALLOCATOR>::clear()
     {
-    }
-
-    template <typename T, typename C, SystemAllocator ALLOCATOR>
-    stable_sorted_set<T, C, ALLOCATOR>::node*& stable_sorted_set<T, C, ALLOCATOR>::get_internal(const T& _val, node*& _parent)
-    {
-        static constexpr C comp = C();
-
-        _parent = nullptr;
-        node*& current = m_root;
-
+        node* current = m_root;
         while (current != nullptr)
         {
-            if (comp(_val, current))
+            node* left = current->get_children(direction::left);
+            node* right = current->get_children(direction::right);
+
+            if (left != nullptr)
             {
-                _parent = current;
-                current = current->get_children(node::direction::left);
+                current = left;
             }
-            else if (comp(current, _val))
+            else if (right != nullptr)
             {
-                _parent = current;
-                current = current->get_children(node::direction::right);
+                current = left;
             }
-            else
+            else // (left == nullptr && right == nullptr)
             {
-                break;
+                node* to_delete = current;
+                node_in_parent node_to_delete_in_parent = get_node_in_parent(to_delete);
+                current = current->m_parent;
+
+                {
+                    std::destroy_at(to_delete);
+                    m_allocator.deallocate(to_delete);
+                }
+
+                if (node_to_delete_in_parent.m_parent == nullptr)
+                {
+                    m_root = nullptr;
+                }
+                else
+                {
+                    node_to_delete_in_parent.m_parent->set_children(nullptr, node_to_delete_in_parent.m_direction);
+                }
             }
         }
 
-        return current;
+        m_root = nullptr;
+        m_size = 0u;
     }
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
-    stable_sorted_set<T, C, ALLOCATOR>::node*& stable_sorted_set<T, C, ALLOCATOR>::get_node_ref_in_parent(node* _node)
+    size_t stable_sorted_set<T, C, ALLOCATOR>::size()
+    {
+        return m_size;
+    }
+
+    template <typename T, typename C, SystemAllocator ALLOCATOR>
+    stable_sorted_set<T, C, ALLOCATOR>::iterator stable_sorted_set<T, C, ALLOCATOR>::begin()
+    {
+        node* prev = m_root;
+        node* current = m_root;
+        while (current != nullptr)
+        {
+            prev = current;
+            current = current->get_children(direction::left);
+        }
+        return iterator{prev};
+    }
+
+    template <typename T, typename C, SystemAllocator ALLOCATOR>
+    stable_sorted_set<T, C, ALLOCATOR>::iterator stable_sorted_set<T, C, ALLOCATOR>::end()
+    {
+        return iterator(nullptr);
+    }
+
+    template <typename T, typename C, SystemAllocator ALLOCATOR>
+    void stable_sorted_set<T, C, ALLOCATOR>::rebalance(node* _start)
+    {
+        while (_start != nullptr)
+        {
+            _start->recompute_height_from_direct_children();
+
+            const int8_t balance = _start->get_balance();
+            if (balance < -1 || balance > 1)
+            {
+                // rebalance
+                const direction current_balance_direction = (balance < 0 ? direction::left : direction::right);
+                node*& higher_child = _start->get_children(current_balance_direction);
+                const int8_t higher_child_balance = higher_child->get_balance();
+                const direction higher_child_balance_direction = (higher_child_balance < 0 ? direction::left : direction::right);
+
+                const node_in_parent current_in_parent = get_node_in_parent(_start);
+                node*& current_ref_in_parent = current_in_parent.m_parent == nullptr ? m_root : current_in_parent.m_parent->get_children(current_in_parent.m_direction);
+
+                if (current_balance_direction == higher_child_balance_direction)
+                {
+                    s_simple_rotation(current_ref_in_parent, current_in_parent.m_parent, current_balance_direction);
+                }
+                else
+                {
+                    s_double_rotation(current_ref_in_parent, current_in_parent.m_parent, current_balance_direction);
+                }
+            }
+            _start = _start->m_parent;
+        }
+    }
+
+    template <typename T, typename C, SystemAllocator ALLOCATOR>
+    bool stable_sorted_set<T, C, ALLOCATOR>::try_get(const T& _val, node_in_parent& _node_in_parent)
+    {
+        static constexpr C comp = C();
+
+        _node_in_parent = {};
+
+        node* current = m_root;
+        while (current != nullptr)
+        {
+            if (comp(_val, current->m_data))
+            {
+                _node_in_parent.m_parent = current;
+                _node_in_parent.m_direction = direction::left;
+                current = current->get_children(direction::left);
+            }
+            else if (comp(current->m_data, _val))
+            {
+                _node_in_parent.m_parent = current;
+                _node_in_parent.m_direction = direction::right;
+                current = current->get_children(direction::right);
+            }
+            else
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    template <typename T, typename C, SystemAllocator ALLOCATOR>
+    stable_sorted_set<T, C, ALLOCATOR>::node_in_parent stable_sorted_set<T, C, ALLOCATOR>::get_node_in_parent(node* _node)
     {
         if (_node->m_parent == nullptr)
-            return m_root;
+            return node_in_parent();
 
-        node*& right = _node->m_parent->get_children(direction::right);
-        node*& left = _node->m_parent->get_children(direction::left);
-        return _node == right ? right : left;
-    }
-
-    template <typename T, typename C, SystemAllocator ALLOCATOR>
-    stable_sorted_set<T, C, ALLOCATOR>::node* stable_sorted_set<T, C, ALLOCATOR>::s_get_next_node(node* _node)
-    {
-        s_get_following_node_in_direction(_node, node::direction::right);
-    }
-
-    template <typename T, typename C, SystemAllocator ALLOCATOR>
-    stable_sorted_set<T, C, ALLOCATOR>::node* stable_sorted_set<T, C, ALLOCATOR>::s_get_prev_node(node* _node)
-    {
-        s_get_following_node_in_direction(_node, node::direction::left);
+        return node_in_parent{.m_parent = _node->m_parent, .m_direction = _node == _node->m_parent->get_children(direction::right) ? direction::right : direction::left};
     }
 
     // Basically the wikipedia diagrams
@@ -180,39 +347,61 @@ namespace veer::containers
     //              >               |   t2 t3       >               |
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
-    void stable_sorted_set<T, C, ALLOCATOR>::s_simple_rotation(node*& _node_ref_in_parent, direction _direction)
+    void stable_sorted_set<T, C, ALLOCATOR>::s_simple_rotation(node*& _node_ref_in_parent, node* _parent, direction _direction)
     {
         const direction other_direction = s_get_other_direction(_direction);
-        const node* x = _node_ref_in_parent;
-        const node* z = x->get_children(_direction);
+        node* x = _node_ref_in_parent;
+        node* z = x->get_children(_direction);
 
-        x->get_children(_direction) = z->get_children(other_direction);
-        z->get_children(other_direction) = x;
+        x->set_children(z->get_children(other_direction), _direction);
+        z->set_children(x, other_direction);
+
         _node_ref_in_parent = z;
+        z->m_parent = _parent;
+
+        x->recompute_height_from_direct_children();
+        z->recompute_height_from_direct_children();
     }
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
-    void stable_sorted_set<T, C, ALLOCATOR>::s_double_rotation(node*& _node_ref_in_parent, direction _direction)
+    void stable_sorted_set<T, C, ALLOCATOR>::s_double_rotation(node*& _node_ref_in_parent, node* _parent, direction _direction)
     {
         const direction other_direction = s_get_other_direction(_direction);
 
-        const node* x = _node_ref_in_parent;
-        const node* z = x->get_children(_direction);
-        const node* y = z->get_children(other_direction);
+        node* x = _node_ref_in_parent;
+        node* z = x->get_children(_direction);
+        node* y = z->get_children(other_direction);
 
-        x->get_children(_direction) = y->get_children(other_direction);
-        z->get_children(other_direction) = y->get_children(_direction);
+        x->set_children(y->get_children(other_direction), _direction);
+        z->set_children(y->get_children(_direction), other_direction);
 
-        y->get_children(_direction) = z;
-        y->get_children(other_direction) = x;
+        y->set_children(z, _direction);
+        y->set_children(x, other_direction);
 
         _node_ref_in_parent = y;
+        y->m_parent = _parent;
+
+        x->recompute_height_from_direct_children();
+        z->recompute_height_from_direct_children();
+        y->recompute_height_from_direct_children();
     }
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
-    stable_sorted_set<T, C, ALLOCATOR>::node* stable_sorted_set<T, C, ALLOCATOR>::s_get_following_node_in_direction(node* _node, node::direction _direction)
+    stable_sorted_set<T, C, ALLOCATOR>::node* stable_sorted_set<T, C, ALLOCATOR>::s_get_next_node(node* _node)
     {
-        const node::direction other_direction = _direction == node::direction::left ? node::direction::right : node::direction::left;
+        return s_get_following_node_in_direction(_node, direction::right);
+    }
+
+    template <typename T, typename C, SystemAllocator ALLOCATOR>
+    stable_sorted_set<T, C, ALLOCATOR>::node* stable_sorted_set<T, C, ALLOCATOR>::s_get_prev_node(node* _node)
+    {
+        return s_get_following_node_in_direction(_node, direction::left);
+    }
+
+    template <typename T, typename C, SystemAllocator ALLOCATOR>
+    stable_sorted_set<T, C, ALLOCATOR>::node* stable_sorted_set<T, C, ALLOCATOR>::s_get_following_node_in_direction(node* _node, direction _direction)
+    {
+        const direction other_direction = s_get_other_direction(_direction);
 
         node* child_in_direction = _node->get_children(_direction);
         if (child_in_direction != nullptr)
@@ -221,18 +410,133 @@ namespace veer::containers
             node* current = child_in_direction;
 
             while (current != nullptr)
+            {
+                prev = current;
                 current = current->get_children(other_direction);
+            }
 
-            return current;
+            return prev;
         }
 
         node* prev = _node;
         node* current = _node->m_parent;
 
         while (current != nullptr && (current->get_children(_direction) == prev))
+        {
+            prev = current;
             current = current->m_parent;
+        }
 
         return current;
     }
 
+#if defined(_DEBUG)
+    template <typename T, typename C, SystemAllocator ALLOCATOR>
+    void stable_sorted_set<T, C, ALLOCATOR>::print_as_dot()
+        requires Arithmetic<T>
+    {
+        containers::string output(
+            "digraph G {\n"
+            "graph [ordering=\"out\"]\n"
+        );
+
+        auto print_edge = [&](node* _from, node* _to, direction _dir)
+        {
+            output += "\"";
+            output += _from == nullptr ? "root" : std::to_string(_from->m_data).c_str();
+            output += "\"";
+
+            output += " -> ";
+
+            output += "\"";
+            output += _to == nullptr ? "????" : std::to_string(_to->m_data).c_str();
+            output += "\"";
+
+            if (_from != nullptr)
+            {
+                output += "[label=\"";
+                output += _dir == direction::left ? "l" : "r";
+                output += "\"]";
+            }
+            output += "\n";
+        };
+
+        containers::resizable_array<std::pair<node*, direction>> stack;
+        stack.emplace_back(m_root, direction::left);
+
+        while (!stack.empty())
+        {
+            std::pair<node*, direction> top_of_stack = stack.back();
+            stack.pop_back();
+
+            if (top_of_stack.first)
+            {
+                print_edge(top_of_stack.first->m_parent, top_of_stack.first, top_of_stack.second);
+
+                stack.emplace_back(top_of_stack.first->get_children(direction::right), direction::right);
+                stack.emplace_back(top_of_stack.first->get_children(direction::left), direction::left);
+            }
+        }
+
+        output += "}";
+
+        VEER_LOG(output.c_str());
+    }
+
+    template <typename T, typename C, SystemAllocator ALLOCATOR>
+    bool stable_sorted_set<T, C, ALLOCATOR>::validate()
+    {
+        containers::resizable_array<const node*> stack;
+        stack.emplace_back(m_root);
+
+        static constexpr C comp = C();
+
+        size_t visited_nodes = 0u;
+        while (!stack.empty())
+        {
+            const node* top_of_stack = stack.back();
+            stack.pop_back();
+
+            if (top_of_stack)
+            {
+                ++visited_nodes;
+                // check order
+                const node* left = top_of_stack->get_children(direction::left);
+                if (left != nullptr && !comp(left->m_data, top_of_stack->m_data))
+                {
+                    VEER_LOG_ERROR("Wrong order");
+                    VEER_BREAKPOINT();
+                    return false;
+                }
+
+                const node* right = top_of_stack->get_children(direction::right);
+                if (right != nullptr && !comp(top_of_stack->m_data, right->m_data))
+                {
+                    VEER_LOG_ERROR("Wrong order");
+                    VEER_BREAKPOINT();
+                    return false;
+                }
+
+                // check balance
+                if (top_of_stack->get_balance() > 1 || top_of_stack->get_balance() < -1)
+                {
+                    VEER_LOG_ERROR("Wrong balance");
+                    VEER_BREAKPOINT();
+                    return false;
+                }
+
+                stack.emplace_back(top_of_stack->get_children(direction::right));
+                stack.emplace_back(top_of_stack->get_children(direction::left));
+            }
+        }
+
+        if (visited_nodes != size())
+        {
+            VEER_LOG_ERROR("Wrong number of nodes");
+            VEER_BREAKPOINT();
+            return false;
+        }
+        return true;
+    }
+#endif // defined(_DEBUG)
 } // namespace veer::containers

@@ -7,84 +7,97 @@
 
 namespace veer::containers
 {
-    template <typename TREE_TYPE>
-    class tree_iterator_base
-    {
-    public:
-        tree_iterator_base(TREE_TYPE::node_type* _node)
-            : m_node(_node)
-        {
-        }
-
-        tree_iterator_base& operator--()
-        {
-            m_node = TREE_TYPE::s_get_prev_node(m_node);
-            return *this;
-        }
-
-        tree_iterator_base& operator++()
-        {
-            m_node = TREE_TYPE::s_get_next_node(m_node);
-            return *this;
-        }
-
-        const tree_iterator_base& operator--(int)
-        {
-            auto tmp = *this;
-            --*this;
-            return tmp;
-        }
-
-        const tree_iterator_base& operator++(int)
-        {
-            auto tmp = *this;
-            --*this;
-            return tmp;
-        }
-
-        bool operator==(const tree_iterator_base<TREE_TYPE>& _other) const
-        {
-            return (get_node() == _other.get_node());
-        }
-
-        bool operator!=(const tree_iterator_base<TREE_TYPE>& _other) const
-        {
-            return !(this == _other);
-        }
-
-    protected:
-        TREE_TYPE::node_type* get_node() const
-        {
-            return m_node;
-        };
-
-    private:
-        TREE_TYPE::node_type* m_node{nullptr};
-    };
-
-    template <typename TREE_TYPE>
-    class tree_iterator : public tree_iterator_base<TREE_TYPE>
-    {
-    public:
-        TREE_TYPE::value_type& operator*() const
-        {
-            return get_node()->m_data;
-        }
-    };
-
-    template <typename TREE_TYPE>
-    class tree_const_iterator : public tree_iterator_base<TREE_TYPE>
-    {
-    public:
-        const TREE_TYPE::value_type& operator*() const
-        {
-            return get_node()->m_data;
-        }
-    };
-
     template <typename T, typename C = veer::less<T>, SystemAllocator ALLOCATOR = veer::veer_system_allocator>
     class stable_sorted_set
     {
+        template <typename TREE_TYPE>
+        class tree_iterator_base
+        {
+        public:
+            tree_iterator_base(TREE_TYPE::node_type* _node)
+                : m_node(_node)
+            {
+            }
+
+            tree_iterator_base& operator--()
+            {
+                m_node = TREE_TYPE::s_get_prev_node(m_node);
+                return *this;
+            }
+
+            tree_iterator_base& operator++()
+            {
+                m_node = TREE_TYPE::s_get_next_node(m_node);
+                return *this;
+            }
+
+            const tree_iterator_base& operator--(int)
+            {
+                auto tmp = *this;
+                --*this;
+                return tmp;
+            }
+
+            const tree_iterator_base& operator++(int)
+            {
+                auto tmp = *this;
+                --*this;
+                return tmp;
+            }
+
+            bool operator==(const tree_iterator_base<TREE_TYPE>& _other) const
+            {
+                return (get_node() == _other.get_node());
+            }
+
+            bool operator!=(const tree_iterator_base<TREE_TYPE>& _other) const
+            {
+                return !(*this == _other);
+            }
+
+        protected:
+            TREE_TYPE::node_type* get_node() const
+            {
+                return m_node;
+            };
+
+        private:
+            TREE_TYPE::node_type* m_node{nullptr};
+
+            friend TREE_TYPE;
+        };
+
+        template <typename TREE_TYPE>
+        class tree_iterator : public tree_iterator_base<TREE_TYPE>
+        {
+        public:
+            TREE_TYPE::value_type& operator*() const
+            {
+                return tree_iterator_base<TREE_TYPE>::get_node()->m_data;
+            }
+
+            TREE_TYPE::pointer operator->() const
+            {
+                return &tree_iterator_base<TREE_TYPE>::get_node()->m_data;
+            }
+        };
+
+        template <typename TREE_TYPE>
+        class tree_const_iterator : public tree_iterator_base<TREE_TYPE>
+        {
+        public:
+            const TREE_TYPE::value_type& operator*() const
+            {
+                return tree_iterator_base<TREE_TYPE>::get_node()->m_data;
+            }
+            const TREE_TYPE::pointer operator->() const
+            {
+                return &tree_iterator_base<TREE_TYPE>::get_node()->m_data;
+            }
+        };
+
+
+    private:
         enum class direction : uint8_t
         {
             left = 0u,
@@ -109,9 +122,21 @@ namespace veer::containers
                 return m_children[static_cast<size_t>(_direction)];
             }
 
-            uint8_t get_children_height(direction _direction)
+            node* const & get_children(direction _direction) const
             {
-                return get_children(_direction) != nullptr ? get_children(_direction) : 0u;
+                return m_children[static_cast<size_t>(_direction)];
+            }
+
+            void set_children(node* _children, direction _direction)
+            {
+                get_children(_direction) = _children;
+                if(_children != nullptr)
+                    _children->m_parent = this;
+            }
+
+            uint8_t get_children_height(direction _direction) const
+            {
+                return get_children(_direction) != nullptr ? get_children(_direction)->m_height : 0u;
             }
 
             void recompute_height_from_direct_children()
@@ -119,7 +144,7 @@ namespace veer::containers
                 m_height = 1u + math::max(get_children_height(direction::left), get_children_height(direction::right));
             }
 
-            int8_t get_balance()
+            int8_t get_balance() const
             {
                 return static_cast<int8_t>(get_children_height(direction::right)) - static_cast<int8_t>(get_children_height(direction::left));
             }
@@ -155,26 +180,56 @@ namespace veer::containers
         stable_sorted_set& operator=(stable_sorted_set<T, C, ALLOCATOR>&& _other);
 
     public:
+        struct inserted_iterator
+        {
+            iterator m_iterator;
+            bool m_inserted;
+        };
+
+        inserted_iterator insert(const T& _val);
+        inserted_iterator insert(T&& _val);
+        iterator erase(iterator _it);
+        iterator get(const T& _val);
+        void clear();
+        size_t size();
+
+        iterator begin();
+        iterator end();
         // That's all you get / need
 
-        std::pair<iterator, bool> insert(T&& _val);
-
-        iterator get(const T& _val);
-
-        void clear();
-
     private:
-        node*& get_internal(const T& _val, node*& _parent);
-        node*& get_node_ref_in_parent(node* _node);
+        // This implementation is not recursive, so this kind of struct are useful to be able to get/modify links in the tree. 
+        struct node_in_parent
+        {
+            node* m_parent{nullptr};
+            direction m_direction{direction::left};
+
+            node* get(node* _root)
+            {
+                return m_parent == nullptr ? _root : m_parent->get_children(m_direction);
+            }
+        };
+
+        bool try_get(const T& _val, node_in_parent& _node_ref_in_parent);
+        node_in_parent get_node_in_parent(node* _node);
+
+        void rebalance(node* _start);
+        static void s_simple_rotation(node*& _node_ref_in_parent, node* _parent, direction _direction);
+        static void s_double_rotation(node*& _node_ref_in_parent, node* _parent, direction _direction);
 
         static node* s_get_next_node(node* _node);
         static node* s_get_prev_node(node* _node);
 
-        static void s_simple_rotation(node*& _node_ref_in_parent, direction _direction);
-        static void s_double_rotation(node*& _node_ref_in_parent, direction _direction);
-        static node* s_get_following_node_in_direction(node* _node, node::direction _direction);
+        static node* s_get_following_node_in_direction(node* _node, direction _direction);
+
+#if defined(_DEBUG)
+    public:
+        void print_as_dot() requires Arithmetic<T>; 
+        bool validate(); 
+#endif // defined(_DEBUG)
     private:
         node* m_root{nullptr};
+        size_t m_size{};
         ALLOCATOR m_allocator;
     };
 } // namespace veer::containers
