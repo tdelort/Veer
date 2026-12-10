@@ -185,7 +185,7 @@ namespace veer::containers
     }
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
-    stable_sorted_set<T, C, ALLOCATOR>::iterator stable_sorted_set<T, C, ALLOCATOR>::get(const T& _val)
+    stable_sorted_set<T, C, ALLOCATOR>::iterator stable_sorted_set<T, C, ALLOCATOR>::get(const T& _val) const
     {
         node_in_parent node_in_parent;
         if (try_get(_val, node_in_parent))
@@ -238,13 +238,13 @@ namespace veer::containers
     }
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
-    size_t stable_sorted_set<T, C, ALLOCATOR>::size()
+    size_t stable_sorted_set<T, C, ALLOCATOR>::size() const
     {
         return m_size;
     }
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
-    stable_sorted_set<T, C, ALLOCATOR>::iterator stable_sorted_set<T, C, ALLOCATOR>::begin()
+    stable_sorted_set<T, C, ALLOCATOR>::iterator stable_sorted_set<T, C, ALLOCATOR>::begin() const
     {
         node* prev = m_root;
         node* current = m_root;
@@ -257,7 +257,7 @@ namespace veer::containers
     }
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
-    stable_sorted_set<T, C, ALLOCATOR>::iterator stable_sorted_set<T, C, ALLOCATOR>::end()
+    stable_sorted_set<T, C, ALLOCATOR>::iterator stable_sorted_set<T, C, ALLOCATOR>::end() const
     {
         return iterator(nullptr);
     }
@@ -295,7 +295,7 @@ namespace veer::containers
     }
 
     template <typename T, typename C, SystemAllocator ALLOCATOR>
-    bool stable_sorted_set<T, C, ALLOCATOR>::try_get(const T& _val, node_in_parent& _node_in_parent)
+    bool stable_sorted_set<T, C, ALLOCATOR>::try_get(const T& _val, node_in_parent& _node_in_parent) const
     {
         static constexpr C comp = C();
 

@@ -189,12 +189,12 @@ namespace veer::containers
         inserted_iterator insert(const T& _val);
         inserted_iterator insert(T&& _val);
         iterator erase(iterator _it);
-        iterator get(const T& _val);
+        iterator get(const T& _val) const;
         void clear();
-        size_t size();
+        size_t size() const;
 
-        iterator begin();
-        iterator end();
+        iterator begin() const;
+        iterator end() const;
         // That's all you get / need
 
     private:
@@ -210,7 +210,7 @@ namespace veer::containers
             }
         };
 
-        bool try_get(const T& _val, node_in_parent& _node_ref_in_parent);
+        bool try_get(const T& _val, node_in_parent& _node_ref_in_parent) const;
         node_in_parent get_node_in_parent(node* _node);
 
         void rebalance(node* _start);

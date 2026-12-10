@@ -97,6 +97,7 @@
  *  core/debug
  *      std::stringstream
  */
+#include <istream>
 #include <sstream>
 
 /*
