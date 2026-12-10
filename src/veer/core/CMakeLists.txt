@@ -6,4 +6,5 @@ target_sources(veer
         timestamp.cpp
         veer_system_allocator.cpp
         debug.cpp
+        resource_context.cpp
 )

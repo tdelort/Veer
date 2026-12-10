@@ -44,17 +44,18 @@ namespace veer
             return _resource.get_object_type() == typeid(object_t);
         }
 
-        static constexpr const typed_resource<object_t>& as(const resource& _resource)
+        static constexpr const typed_resource<object_t>* as(const resource& _resource)
         {
-            VEER_ASSERT(T::is(_resource), "Invalid resource cast");
-            return static_cast<const typed_resource<object_t>&>(_resource);
+            if(!T::is(_resource))
+                return static_cast<const typed_resource<object_t>&>(_resource);
+            return nullptr;
         }
 
-        template<typename T>
-        static constexpr T& as(resource& _resource)
+        static constexpr typed_resource<object_t>* as(resource& _resource)
         {
-            VEER_ASSERT(T::is(_resource), "Invalid resource cast");
-            return static_cast<typed_resource<object_t>&>(_resource);
+            if(!T::is(_resource))
+                return static_cast<typed_resource<object_t>&>(_resource);
+            return nullptr;
         }
 
     private:
