@@ -23,10 +23,13 @@ namespace veer
 		unique_ptr(const unique_ptr& _other) = delete;
 		unique_ptr& operator=(const unique_ptr& _other) = delete;
 
+        unique_ptr(unique_ptr<T,ALLOCATOR> && _other) noexcept;
+		unique_ptr& operator=(unique_ptr<T,ALLOCATOR>&& _other) noexcept;
+
         template<typename U>
-		unique_ptr(unique_ptr<U,ALLOCATOR> && _other);
+		unique_ptr(unique_ptr<U,ALLOCATOR> && _other) noexcept;
         template<typename U>
-		unique_ptr& operator=(unique_ptr<U,ALLOCATOR>&& _other);
+		unique_ptr& operator=(unique_ptr<U,ALLOCATOR>&& _other) noexcept;
 
         ~unique_ptr();
 

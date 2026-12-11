@@ -11,10 +11,7 @@ namespace veer::containers
 {
     template <typename T, SystemAllocator ALLOCATOR>
     resizable_array<T, ALLOCATOR>::resizable_array()
-        : m_data{nullptr}
-        , m_size{0u}
-        , m_capacity{0u}
-        , m_allocator()
+        : m_allocator()
     {
     }
 
@@ -40,6 +37,9 @@ namespace veer::containers
     template <typename T, SystemAllocator ALLOCATOR>
     resizable_array<T, ALLOCATOR>& resizable_array<T, ALLOCATOR>::operator=(const resizable_array<T, ALLOCATOR>& _other)
     {
+        if(this == &_other)
+            return *this;
+
         clear(); // also resets m_size to 0
 
         if (m_capacity < _other.m_capacity)
@@ -54,13 +54,13 @@ namespace veer::containers
     }
 
     template <typename T, SystemAllocator ALLOCATOR>
-    resizable_array<T, ALLOCATOR>::resizable_array(resizable_array<T, ALLOCATOR>&& _other)
+    resizable_array<T, ALLOCATOR>::resizable_array(resizable_array<T, ALLOCATOR>&& _other) noexcept
     {
         *this = std::move(_other);
     }
 
     template <typename T, SystemAllocator ALLOCATOR>
-    resizable_array<T, ALLOCATOR>& resizable_array<T, ALLOCATOR>::operator=(resizable_array<T, ALLOCATOR>&& _other)
+    resizable_array<T, ALLOCATOR>& resizable_array<T, ALLOCATOR>::operator=(resizable_array<T, ALLOCATOR>&& _other) noexcept
     {
         // clean self
         destroy();
@@ -114,7 +114,7 @@ namespace veer::containers
     template <typename T, SystemAllocator ALLOCATOR>
     void resizable_array<T, ALLOCATOR>::push_back(T&& _val)
     {
-        emplace_back(std::forward<T&&>(_val));
+        emplace_back(std::move(_val));
     }
 
     template <typename T, SystemAllocator ALLOCATOR>
@@ -124,7 +124,8 @@ namespace veer::containers
         if (size() + 1 > capacity())
             grow();
 
-        T* ptr = new (end()) T(std::forward<ARGS>(_args)...);
+        T* ptr = data() + size();
+        new (ptr) T(std::forward<ARGS>(_args)...);
         m_size++;
 
         return *ptr;
@@ -230,7 +231,8 @@ namespace veer::containers
     void resizable_array<T, ALLOCATOR>::grow(size_t _min_capacity_needed)
     {
         // TODO : replace with the analytic version
-        size_t new_capacity = math::max(m_capacity, 8ull);
+        static constexpr size_t s_initial_capacity = 8ull;
+        size_t new_capacity = math::max(m_capacity, s_initial_capacity);
         while (new_capacity < _min_capacity_needed)
             new_capacity *= 2;
 

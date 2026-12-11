@@ -105,6 +105,9 @@ namespace veer::containers
         template <typename CHAR_TYPE>
         void append(CHAR_TYPE* _str);
 
+        void reserve(size_t _new_capacity);
+        void resize(size_t _new_size, const_reference _new_values = T());
+
         void clear();
         void destroy();
 
@@ -119,11 +122,9 @@ namespace veer::containers
         void grow();
         void grow(size_t _min_capacity_needed);
         void alloc(size_t _new_capacity);
-
-    protected:
-        size_t m_size{0u};
-
+    
     private:
+        size_t m_size{0u};
         size_t m_capacity{0u};
         T* m_data{nullptr};
 
@@ -146,7 +147,7 @@ namespace veer::containers
             grow(_string.size());
             size_t converted_chars_count = 0;
             mbstowcs_s(&converted_chars_count, str(), capacity() + 1u, _string.str(), _string.size());
-            m_size = converted_chars_count;
+            resize(converted_chars_count);
         }
     };
 

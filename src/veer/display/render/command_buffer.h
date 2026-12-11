@@ -39,8 +39,8 @@ namespace veer::display::render
         command_buffer(const command_buffer& _other) = delete;
         command_buffer& operator=(const command_buffer& _other) = delete;
 
-        command_buffer(command_buffer&& _other);
-        command_buffer& operator=(command_buffer&& _other);
+        command_buffer(command_buffer&& _other) noexcept;
+        command_buffer& operator=(command_buffer&& _other) noexcept;
 
         command_buffer();
         command_buffer(render_thread& _render_thread, command_buffer::type _type);
@@ -51,7 +51,7 @@ namespace veer::display::render
     public:
         void do_after_execution(after_execution_callback_t&& _callback)
         {
-            m_after_execution_callbacks.push_back(_callback);
+            m_after_execution_callbacks.push_back(std::move(_callback));
         }
 
         void on_execution()
@@ -74,10 +74,10 @@ namespace veer::display::render
             return m_type;
         }
 
-    protected:
-        veer::containers::resizable_array<after_execution_callback_t> m_after_execution_callbacks;
-        render_thread* m_owner_thread;
-        type m_type;
+    private:
+        veer::containers::resizable_array<after_execution_callback_t> m_after_execution_callbacks{};
+        render_thread* m_owner_thread{nullptr};
+        type m_type{type::none};
 
 #include VEER_INL(command_buffer)
     };
@@ -91,7 +91,7 @@ namespace veer::display::render
         copy_command_buffer(render_thread& _render_thread, command_buffer::type _type);
 
     public:
-        virtual ~copy_command_buffer();
+        ~copy_command_buffer() override;
 
     public:
         void copy_texture(const render_device_texture_base& _dst, const render_device_texture_base& _src);
@@ -111,7 +111,7 @@ namespace veer::display::render
         compute_command_buffer(render_thread& _render_thread, command_buffer::type _type);
 
     public:
-        virtual ~compute_command_buffer();
+        ~compute_command_buffer() override;
 
     public:
         void set_technique(compute_technique& _technique);
@@ -122,7 +122,7 @@ namespace veer::display::render
         void clear_buffer(const render_device_buffer& _buffer, uint32_t _value);
         void clear_buffer(const render_device_buffer& _buffer, float _value);
 
-        void set_constant_buffer(const render_device_buffer& _buffer, constant_buffer_type _type);
+        virtual void set_constant_buffer(const render_device_buffer& _buffer, constant_buffer_type _type);
 
         void dispatch(math::vec3u _group_count);
         // TODO : void dispatch_indirect(const render_device_buffer& _buffer, size_t _arg_index);
@@ -134,7 +134,7 @@ namespace veer::display::render
         graphics_command_buffer(render_thread& _render_thread);
 
     public:
-        virtual ~graphics_command_buffer();
+        ~graphics_command_buffer() override;
 
     public:
         void set_technique(graphics_technique& _technique);
@@ -158,7 +158,7 @@ namespace veer::display::render
         void set_index_buffer(const render_device_buffer& _index_buffer);
         void set_vertex_buffer(const render_device_buffer& _vertex_buffer);
 
-        void set_constant_buffer(const render_device_buffer& _buffer, constant_buffer_type _type);
+        void set_constant_buffer(const render_device_buffer& _buffer, constant_buffer_type _type) override;
 
         void draw_instanced(size_t _vertex_count, size_t _instance_count);
         void draw_indexed_instanced(size_t _index_count, size_t _instance_count);

@@ -188,6 +188,28 @@ namespace veer::containers
     }
 
     template <typename T, SystemAllocator ALLOCATOR>
+    void base_string<T, ALLOCATOR>::reserve(size_t _new_capacity)
+    {
+        if (_new_capacity != 0)
+            alloc(_new_capacity);
+    }
+
+    template <typename T, SystemAllocator ALLOCATOR>
+    void base_string<T, ALLOCATOR>::resize(size_t _new_size, const_reference _new_values /*= T()*/)
+    {
+        for (size_t i = _new_size; i < m_size; ++i)
+            std::destroy_at(m_data + i);
+
+        if (m_capacity < _new_size)
+            alloc(_new_size);
+
+        for (size_t i = m_size; i < _new_size; ++i)
+            new (m_data + i) T(_new_values);
+
+        m_size = _new_size;
+    }
+
+    template <typename T, SystemAllocator ALLOCATOR>
     void base_string<T, ALLOCATOR>::clear()
     {
         for (size_t i = 0; i < m_size; ++i)
@@ -250,6 +272,9 @@ namespace veer::containers
         // Always alloc one more than needed for '\0'
         const size_t new_capacity_with_null_char = _new_capacity + 1;
         T* new_data = static_cast<T*>(m_allocator.allocate(new_capacity_with_null_char * sizeof(T)));
+
+        for (size_t i = 0; i < _new_capacity; ++i)
+            new (new_data + i) T();
 
         if (m_data != nullptr)
         {

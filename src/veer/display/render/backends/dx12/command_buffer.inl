@@ -8,4 +8,4 @@ public:
 
 protected:
 	// We might need another handle type on other platforms (XBox DMA CommandLists)
-	ID3D12GraphicsCommandList* m_command_list_handle;
+	ID3D12GraphicsCommandList* m_command_list_handle{nullptr};

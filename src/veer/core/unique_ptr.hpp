@@ -1,6 +1,7 @@
 #pragma once
 
 #include "unique_ptr.h"
+#include <veer/core/concepts.h>
 
 namespace veer 
 {
@@ -17,26 +18,40 @@ namespace veer
 
     template<typename T, SystemAllocator ALLOCATOR>
     unique_ptr<T,ALLOCATOR>::unique_ptr(T* _ptr, ALLOCATOR&& _allocator)
-        : m_ptr(_ptr), m_allocator(_allocator)
+        : m_ptr(_ptr), m_allocator(std::move(_allocator))
     {
     }
 
     template<typename T, SystemAllocator ALLOCATOR>
+    unique_ptr<T,ALLOCATOR>::unique_ptr(unique_ptr<T, ALLOCATOR>&& _other) noexcept
+    {
+		*this = std::move(_other);
+    }
+
+    template<typename T, SystemAllocator ALLOCATOR>
+    unique_ptr<T,ALLOCATOR>& unique_ptr<T,ALLOCATOR>::operator=(unique_ptr<T, ALLOCATOR>&& _other) noexcept
+    {
+        reset();
+        m_ptr = _other.release();
+        return *this;
+    }
+
+
+    template<typename T, SystemAllocator ALLOCATOR>
     template<typename U>
-    unique_ptr<T,ALLOCATOR>::unique_ptr(unique_ptr<U, ALLOCATOR>&& _other)
+    unique_ptr<T,ALLOCATOR>::unique_ptr(unique_ptr<U, ALLOCATOR>&& _other) noexcept
     {
 		*this = std::move(_other);
     }
 
     template<typename T, SystemAllocator ALLOCATOR>
     template<typename U>
-    unique_ptr<T,ALLOCATOR>& unique_ptr<T,ALLOCATOR>::operator=(unique_ptr<U, ALLOCATOR>&& _other)
+    unique_ptr<T,ALLOCATOR>& unique_ptr<T,ALLOCATOR>::operator=(unique_ptr<U, ALLOCATOR>&& _other) noexcept
     {
         static_assert(std::is_base_of_v<T, U> || std::is_same_v<T, U>, "Only supported conversion between unique_ptr are from derived to base class");
 
         reset();
         m_ptr = static_cast<T*>(_other.release());
-
         return *this;
     }
 

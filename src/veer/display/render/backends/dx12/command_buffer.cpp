@@ -1,5 +1,6 @@
 #include <veer/display/render/command_buffer.h>
 
+#include <veer/core/constexpr_table.h>
 #include <veer/core/containers/static_array.h>
 #include <veer/core/debug.h>
 #include <veer/core/math/math.h>
@@ -21,23 +22,15 @@ namespace veer::display::render
     // --- dx12 specific functions (declared in command_buffer.inl) ---
     D3D12_COMMAND_LIST_TYPE command_buffer::s_convert(const command_buffer::type _type)
     {
-        D3D12_COMMAND_LIST_TYPE dx12_type;
-        switch (_type)
-        {
-        case command_buffer::type::graphics:
-            dx12_type = D3D12_COMMAND_LIST_TYPE_DIRECT;
-            break;
-        case command_buffer::type::compute:
-            dx12_type = D3D12_COMMAND_LIST_TYPE_COMPUTE;
-            break;
-        case command_buffer::type::copy:
-            dx12_type = D3D12_COMMAND_LIST_TYPE_COPY;
-            break;
-        default:
-            VEER_ASSERT(false, "All command_buffer::type should be covered");
-            break;
-        }
-        return dx12_type;
+        using conversion_table_t = constexpr_conversion_table<
+            command_buffer::type, D3D12_COMMAND_LIST_TYPE, 
+            {command_buffer::type::graphics, D3D12_COMMAND_LIST_TYPE_DIRECT},
+            {command_buffer::type::compute, D3D12_COMMAND_LIST_TYPE_COMPUTE},
+            {command_buffer::type::copy, D3D12_COMMAND_LIST_TYPE_COPY}>;
+        
+        VEER_ASSERT(_type != command_buffer::type::none, "Non supported type");
+
+        return conversion_table_t::get(_type);
     }
 
     ID3D12GraphicsCommandList* command_buffer::get_api_handle()
@@ -54,25 +47,22 @@ namespace veer::display::render
 
     // --- command_buffer ---
     command_buffer::command_buffer()
-        : m_type{command_buffer::type::none}
-        , m_owner_thread{nullptr}
-        , m_command_list_handle{nullptr}
     {
     }
 
     command_buffer::command_buffer(render_thread& _render_thread, command_buffer::type _type)
         : m_type{_type}
         , m_owner_thread{&_render_thread}
+        , m_command_list_handle{_render_thread.alloc_api_command_list(s_convert(_type))}
     {
-        m_command_list_handle = _render_thread.alloc_api_command_list(s_convert(_type));
     }
 
-    command_buffer::command_buffer(command_buffer&& _other)
+    command_buffer::command_buffer(command_buffer&& _other) noexcept
     {
         *this = std::move(_other);
     }
 
-    command_buffer& command_buffer::operator=(command_buffer&& _other)
+    command_buffer& command_buffer::operator=(command_buffer&& _other) noexcept
     {
         m_owner_thread = _other.m_owner_thread;
         _other.m_owner_thread = nullptr;
@@ -148,9 +138,11 @@ namespace veer::display::render
         : copy_command_buffer(_render_thread, _type)
     {
         // needs to be set on each command list once before most calls (at least before setting root signatures)
-        containers::static_array<ID3D12DescriptorHeap*, 2> shader_visible_heaps;
-        shader_visible_heaps[0] = _render_thread.get_device().get_srv_uav_cbv_descriptor_heap().get_api_handle();
-        shader_visible_heaps[1] = _render_thread.get_device().get_sampler_descriptor_heap().get_api_handle();
+        containers::static_array<ID3D12DescriptorHeap*, 2> shader_visible_heaps
+        {
+            _render_thread.get_device().get_srv_uav_cbv_descriptor_heap().get_api_handle(),
+            _render_thread.get_device().get_sampler_descriptor_heap().get_api_handle()
+        };
 
         get_api_handle()->SetDescriptorHeaps(2u, shader_visible_heaps.data());
     }
@@ -261,10 +253,10 @@ namespace veer::display::render
         for (viewport& vp : _viewports)
         {
             D3D12_VIEWPORT viewport;
-            viewport.TopLeftX = vp.m_position.x();
-            viewport.TopLeftY = vp.m_position.y();
-            viewport.Width = vp.m_size.x();
-            viewport.Height = vp.m_size.y();
+            viewport.TopLeftX = static_cast<float>(vp.m_position.x());
+            viewport.TopLeftY = static_cast<float>(vp.m_position.y());
+            viewport.Width = static_cast<float>(vp.m_size.x());
+            viewport.Height = static_cast<float>(vp.m_size.y());
             viewport.MinDepth = vp.m_depth[0];
             viewport.MaxDepth = vp.m_depth[1];
             dx12_viewports.push_back(viewport);
@@ -281,10 +273,10 @@ namespace veer::display::render
         for (rect& rect : _scissor_rects)
         {
             D3D12_RECT scissor_rect;
-            scissor_rect.left = rect.m_min.x();
-            scissor_rect.top = rect.m_min.y();
-            scissor_rect.right = rect.m_max.x();
-            scissor_rect.bottom = rect.m_max.y();
+            scissor_rect.left = static_cast<LONG>(rect.m_min.x());
+            scissor_rect.top = static_cast<LONG>(rect.m_min.y());
+            scissor_rect.right = static_cast<LONG>(rect.m_max.x());
+            scissor_rect.bottom = static_cast<LONG>(rect.m_max.y());
             dx12_rects.push_back(scissor_rect);
         }
 
@@ -321,7 +313,8 @@ namespace veer::display::render
 
     void graphics_command_buffer::draw_instanced(size_t _vertex_count, size_t _instance_count)
     {
-        (void)_vertex_count, _instance_count;
+        (void)_vertex_count;
+        (void)_instance_count;
         VEER_ASSERT(false, "Not implemented");
     }
 
@@ -332,7 +325,8 @@ namespace veer::display::render
 
     void graphics_command_buffer::draw_indirect(const render_device_buffer& _buffer, size_t _arg_index)
     {
-        (void)_buffer, _arg_index;
+        (void)_buffer;
+        (void)_arg_index;
         VEER_ASSERT(false, "Not implemented");
     }
 } // namespace veer::display::render

@@ -80,21 +80,23 @@ namespace veer::display::render
 
     D3D12_RENDER_TARGET_BLEND_DESC s_convert(blend_state _blend_state)
     {
-        D3D12_RENDER_TARGET_BLEND_DESC dx12_blend_desc = {};
-        dx12_blend_desc.BlendEnable = _blend_state.m_enable;
-        dx12_blend_desc.SrcBlend = s_convert(_blend_state.m_src_color_blend_factor);
-        dx12_blend_desc.DestBlend = s_convert(_blend_state.m_dst_color_blend_factor);
-        dx12_blend_desc.BlendOp = s_convert(_blend_state.m_color_blend_operation);
+        D3D12_RENDER_TARGET_BLEND_DESC dx12_blend_desc = 
+        {
+            .BlendEnable = _blend_state.m_enable,
+            .LogicOpEnable = false, // not yet supported
 
-        dx12_blend_desc.SrcBlendAlpha = s_convert(_blend_state.m_src_alpha_blend_factor);
-        dx12_blend_desc.DestBlendAlpha = s_convert(_blend_state.m_dst_alpha_blend_factor);
-        dx12_blend_desc.BlendOpAlpha = s_convert(_blend_state.m_alpha_blend_operation);
+            .SrcBlend = s_convert(_blend_state.m_src_color_blend_factor),
+            .DestBlend = s_convert(_blend_state.m_dst_color_blend_factor),
+            .BlendOp = s_convert(_blend_state.m_color_blend_operation),
 
-        dx12_blend_desc.RenderTargetWriteMask = s_convert(_blend_state.m_write_mask);
+            .SrcBlendAlpha = s_convert(_blend_state.m_src_alpha_blend_factor),
+            .DestBlendAlpha = s_convert(_blend_state.m_dst_alpha_blend_factor),
+            .BlendOpAlpha = s_convert(_blend_state.m_alpha_blend_operation),
 
-        // not yet supported
-        dx12_blend_desc.LogicOpEnable = false;
-        dx12_blend_desc.LogicOp = D3D12_LOGIC_OP_NOOP;
+            .LogicOp = D3D12_LOGIC_OP_NOOP,
+
+            .RenderTargetWriteMask = static_cast<UINT8>(s_convert(_blend_state.m_write_mask)),
+        };
 
         return dx12_blend_desc;
     }
@@ -115,18 +117,20 @@ namespace veer::display::render
 
     D3D12_RASTERIZER_DESC s_convert(rasterizer_state _rasterizer_state)
     {
-        D3D12_RASTERIZER_DESC dx12_rasterizer_state_desc = {};
-        dx12_rasterizer_state_desc.FillMode = _rasterizer_state.m_wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID;
-        dx12_rasterizer_state_desc.CullMode = s_convert(_rasterizer_state.m_cull_mode);
-        dx12_rasterizer_state_desc.FrontCounterClockwise = FALSE;
-        dx12_rasterizer_state_desc.DepthBias = D3D12_DEFAULT_DEPTH_BIAS;
-        dx12_rasterizer_state_desc.DepthBiasClamp = D3D12_DEFAULT_DEPTH_BIAS_CLAMP;
-        dx12_rasterizer_state_desc.SlopeScaledDepthBias = D3D12_DEFAULT_SLOPE_SCALED_DEPTH_BIAS;
-        dx12_rasterizer_state_desc.DepthClipEnable = TRUE;
-        dx12_rasterizer_state_desc.MultisampleEnable = FALSE;
-        dx12_rasterizer_state_desc.AntialiasedLineEnable = FALSE;
-        dx12_rasterizer_state_desc.ForcedSampleCount = 0;
-        dx12_rasterizer_state_desc.ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
+        D3D12_RASTERIZER_DESC dx12_rasterizer_state_desc = 
+        {
+            .FillMode = _rasterizer_state.m_wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID,
+            .CullMode = s_convert(_rasterizer_state.m_cull_mode),
+            .FrontCounterClockwise = FALSE,
+            .DepthBias = D3D12_DEFAULT_DEPTH_BIAS,
+            .DepthBiasClamp = D3D12_DEFAULT_DEPTH_BIAS_CLAMP,
+            .SlopeScaledDepthBias = D3D12_DEFAULT_SLOPE_SCALED_DEPTH_BIAS,
+            .DepthClipEnable = TRUE,
+            .MultisampleEnable = FALSE,
+            .AntialiasedLineEnable = FALSE,
+            .ForcedSampleCount = 0,
+            .ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF,
+        };
         return dx12_rasterizer_state_desc;
     }
 
@@ -242,25 +246,28 @@ namespace veer::display::render
         containers::static_array<D3D12_STATIC_SAMPLER_DESC, VEER_STATIC_ARRAY_SIZE(s_static_samplers)> static_samplers_desc{};
         for (size_t static_sampler_index = 0u; static_sampler_index < static_samplers_desc.size(); ++static_sampler_index)
         {
-            D3D12_STATIC_SAMPLER_DESC sampler_desc = {};
-            sampler_desc.Filter = s_convert(s_static_samplers[static_sampler_index].m_filter);
             D3D12_TEXTURE_ADDRESS_MODE address_mode = s_convert(s_static_samplers[static_sampler_index].m_uvw_address_mode);
-            sampler_desc.AddressU = address_mode;
-            sampler_desc.AddressV = address_mode;
-            sampler_desc.AddressW = address_mode;
 
-            // default values
-            sampler_desc.MipLODBias = 0;
-            sampler_desc.MaxAnisotropy = s_max_anisotropy_level; // TODO : maybe add more aniso samplers
-            sampler_desc.ComparisonFunc = D3D12_COMPARISON_FUNC_NONE;
-            sampler_desc.BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK;
-            sampler_desc.MinLOD = 0;
-            sampler_desc.MaxLOD = D3D12_FLOAT32_MAX;
+            D3D12_STATIC_SAMPLER_DESC sampler_desc =
+            {
+                .Filter = s_convert(s_static_samplers[static_sampler_index].m_filter),
+                .AddressU = address_mode,
+                .AddressV = address_mode,
+                .AddressW = address_mode,
 
-            // register things
-            sampler_desc.RegisterSpace = 0;
-            sampler_desc.ShaderRegister = static_sampler_index;
-            sampler_desc.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+                // default values
+                .MipLODBias = 0,
+                .MaxAnisotropy = s_max_anisotropy_level, // TODO : maybe add more aniso samplers
+                .ComparisonFunc = D3D12_COMPARISON_FUNC_NONE,
+                .BorderColor = D3D12_STATIC_BORDER_COLOR_TRANSPARENT_BLACK,
+                .MinLOD = 0,
+                .MaxLOD = D3D12_FLOAT32_MAX,
+
+                // register things
+                .ShaderRegister = static_cast<UINT>(static_sampler_index),
+                .RegisterSpace = 0,
+                .ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL,
+            };
 
             static_samplers_desc[static_sampler_index] = sampler_desc;
         }

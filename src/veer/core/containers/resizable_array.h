@@ -27,8 +27,8 @@ namespace veer::containers
 
         resizable_array(const resizable_array& _other);
         resizable_array& operator=(const resizable_array& _other);
-        resizable_array(resizable_array&& _other);
-        resizable_array& operator=(resizable_array&& _other);
+        resizable_array(resizable_array&& _other) noexcept;
+        resizable_array& operator=(resizable_array&& _other) noexcept;
 
         // getters / setters
         T* data()

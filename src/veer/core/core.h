@@ -60,6 +60,9 @@
  */
 #include <cstring>
 
+#include <cfloat>
+#include <cstdint>
+
 
 // --- Remove if you get bored ---
 
