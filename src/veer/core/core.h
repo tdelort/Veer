@@ -35,10 +35,13 @@
 // Containers should be the easiest
 // Use #include.*<[^.]*> or std:: to find their usages
 
-/*
- *      std::move, std::forward, std::pair
- */
-#include <utility>
+// Three types of includes ("fuck marry kill" ahh tier list): 
+//   those we can keep (Language Support lib + C std Lib)
+//   those we should remove only if not to hard (General Utility lib + Concepts + Type Traits)
+//   those we will remove (everything else)
+
+
+// --- Keep ---
 
 /*
  *  core/veer_system_allocator
@@ -47,10 +50,23 @@
 #include <cstdlib>
 
 /*
- *  resizable_array string unique_ptr
- *      std::destroy_at
+ *  core/math/vec
+ *      std::sqrt
  */
-#include <memory>
+#include <cmath>
+
+/*
+ *      std::memcpy
+ */
+#include <cstring>
+
+
+// --- Remove if you get bored ---
+
+/*
+ *      std::move, std::forward, std::pair
+ */
+#include <utility>
 
 /*
  *  core/concepts, core/unique_ptr
@@ -71,27 +87,19 @@
 #include <type_traits>
 
 /*
- *  core/math/vec
- *      std::sqrt
- */
-#include <cmath>
-
-/*
- *  containers/string
- *      std::char_traits
- */
-#include <string>
-
-/*
- *      std::memcpy
- */
-#include <cstring>
-
-/*
  *  display/render/command_buffer
  *      std::function
  */
 #include <functional>
+
+
+// --- Remove ---
+
+/*
+ *  resizable_array string unique_ptr
+ *      std::destroy_at
+ */
+#include <memory>
 
 /*
  *  core/debug
@@ -105,6 +113,19 @@
  *      std::ostream, std::cerr, std::cout, std::endl
  */
 #include <iostream>
+
+/*
+ *  some tests and some TE specific code
+ *      std::mt19937, std::uniform_int_distribution
+ */     
+#include <random>
+
+/*
+ *  some TE specific code
+ */     
+#include <filesystem>
+#include <fstream>
+
 
 #define VEER_MAKE_STMT(_expr)                                                                                                                                                      \
     do                                                                                                                                                                             \

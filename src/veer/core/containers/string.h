@@ -30,8 +30,8 @@ namespace veer::containers
 
         base_string(const base_string& _other);
         base_string& operator=(const base_string& _other);
-        base_string(base_string&& _other);
-        base_string& operator=(base_string&& _other);
+        base_string(base_string&& _other) noexcept;
+        base_string& operator=(base_string&& _other) noexcept;
 
         // getters / setters
         T* str()
@@ -122,6 +122,8 @@ namespace veer::containers
 
     protected:
         size_t m_size{0u};
+
+    private:
         size_t m_capacity{0u};
         T* m_data{nullptr};
 
@@ -148,9 +150,13 @@ namespace veer::containers
         }
     };
 
-
     template <typename CHAR_TYPE>
-    int s_compare(const CHAR_TYPE* _a, const CHAR_TYPE* _b);
+    struct string_utils
+    {
+        static constexpr size_t s_length(const CHAR_TYPE* _str);
+
+        static constexpr int s_compare(const CHAR_TYPE* _a, const CHAR_TYPE* _b);
+    };
 } // namespace veer::containers
 
 #include "string.hpp"

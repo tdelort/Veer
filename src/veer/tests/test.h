@@ -1,9 +1,7 @@
 #pragma once
 
+#include <veer/core/core.h>
 #include <veer/core/debug.h>
-
-#include <functional>
-#include <vector>
 
 namespace veer::tests
 {

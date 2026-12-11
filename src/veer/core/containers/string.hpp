@@ -36,6 +36,9 @@ namespace veer::containers
     template <typename T, SystemAllocator ALLOCATOR>
     base_string<T, ALLOCATOR>& base_string<T, ALLOCATOR>::operator=(const base_string<T, ALLOCATOR>& _other)
     {
+        if(this == &_other)
+            return *this;
+
         clear(); // also resets m_size to 0
 
         if (m_capacity < _other.m_capacity)
@@ -48,13 +51,13 @@ namespace veer::containers
     }
 
     template <typename T, SystemAllocator ALLOCATOR>
-    base_string<T, ALLOCATOR>::base_string(base_string<T, ALLOCATOR>&& _other)
+    base_string<T, ALLOCATOR>::base_string(base_string<T, ALLOCATOR>&& _other) noexcept
     {
         *this = std::move(_other);
     }
 
     template <typename T, SystemAllocator ALLOCATOR>
-    base_string<T, ALLOCATOR>& base_string<T, ALLOCATOR>::operator=(base_string<T, ALLOCATOR>&& _other)
+    base_string<T, ALLOCATOR>& base_string<T, ALLOCATOR>::operator=(base_string<T, ALLOCATOR>&& _other) noexcept
     {
         // clean self
         destroy();
@@ -181,7 +184,7 @@ namespace veer::containers
     void base_string<T, ALLOCATOR>::append(CHAR_TYPE* _str)
     {
         if (_str != nullptr)
-            insert(end(), _str, _str + std::char_traits<CHAR_TYPE>::length(_str));
+            insert(end(), _str, _str + string_utils<CHAR_TYPE>::s_length(_str));
     }
 
     template <typename T, SystemAllocator ALLOCATOR>
@@ -209,7 +212,7 @@ namespace veer::containers
     template <typename CHAR_TYPE>
     int base_string<T, ALLOCATOR>::compare(const CHAR_TYPE* _str)
     {
-        return s_compare(c_str(), _str);
+        return string_utils<CHAR_TYPE>::s_compare(c_str(), _str);
     }
 
     template <typename T, SystemAllocator ALLOCATOR>
@@ -265,7 +268,16 @@ namespace veer::containers
     }
 
     template<typename CHAR_TYPE>
-    int s_compare(const CHAR_TYPE* _a, const CHAR_TYPE* _b)
+    constexpr size_t string_utils<CHAR_TYPE>::s_length(const CHAR_TYPE* _str)
+    {
+        size_t i = 0u;
+        while(_str[i] != '\0')
+            ++i;
+        return i;
+    }
+
+    template<typename CHAR_TYPE>
+    constexpr int string_utils<CHAR_TYPE>::s_compare(const CHAR_TYPE* _a, const CHAR_TYPE* _b)
     {
         for(size_t i = 0u; (_a[i] != '\0') && (_b[i] != '\0'); ++i)
         {
@@ -274,4 +286,5 @@ namespace veer::containers
         }
         return 0u;
     }
+
 } // namespace veer::containers
