@@ -2,7 +2,7 @@
 
 #include <veer/core/core.h>
 
-namespace veer
+namespace veer::os::time
 {
     struct duration;
 

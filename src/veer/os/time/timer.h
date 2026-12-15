@@ -1,8 +1,8 @@
 #pragma once
 
-#include <veer/core/timestamp.h>
+#include <veer/os/time/timestamp.h>
 
-namespace veer
+namespace veer::os::time
 {
     struct timer
     {

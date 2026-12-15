@@ -100,6 +100,7 @@ namespace veer::containers
         template <typename INPUT_ITERATOR>
         void add(INPUT_ITERATOR _first, INPUT_ITERATOR _last);
 
+        size_t erase(size_t _i);
         iterator erase(iterator _it);
 
         void reserve(size_t _new_capacity);

@@ -189,12 +189,11 @@ namespace veer::containers
 	}
 
     template <typename T, SystemAllocator ALLOCATOR>
-    resizable_array<T, ALLOCATOR>::iterator resizable_array<T, ALLOCATOR>::erase(iterator _it)
+    size_t resizable_array<T, ALLOCATOR>::erase(size_t _i)
     {
-        VEER_ASSERT(_it >= begin() && _it < end() && size() != 0u, "Iterator out of bounds");
-        VEER_ASSERT(_it != nullptr, "Iterator is invalid");
+        VEER_ASSERT(_i < size(), "Index out of bounds");
 
-        const size_t index = _it - begin();
+        const size_t index = _i;
         std::destroy_at(m_data + index);
 
         for (size_t i = index; i < size() - 1; ++i)
@@ -202,7 +201,16 @@ namespace veer::containers
 
         m_size--;
 
-        return begin() + index;
+        return index;
+    }
+
+    template <typename T, SystemAllocator ALLOCATOR>
+    resizable_array<T, ALLOCATOR>::iterator resizable_array<T, ALLOCATOR>::erase(iterator _it)
+    {
+        VEER_ASSERT(_it >= begin() && _it < end() && size() != 0u, "Iterator out of bounds");
+        VEER_ASSERT(_it != nullptr, "Iterator is invalid");
+
+        return begin() + erase(_it - begin());
     }
 
     template <typename T, SystemAllocator ALLOCATOR>

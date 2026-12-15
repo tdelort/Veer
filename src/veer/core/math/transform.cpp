@@ -1,8 +1,5 @@
 #include "transform.h"
 
-// TODO REMOVE
-#include <veer/core/timer.h>
-
 namespace veer::math
 {
     transform::transform()

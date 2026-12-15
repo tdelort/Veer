@@ -27,7 +27,8 @@
 
 #define VEER_INL(file) STR(EXPAND(backends/)EXPAND(RENDER_BACKEND_DIR)EXPAND(file)EXPAND(.inl))
 
-#include <veer/core/os.h>
+// including this very early because I DO NOT WANT THOSE MIN MAX MACROS
+#include <veer/os/os.h>
 
 // STD lib headers
 // TODO : remove them one by one by implementing your own version (we are here to make an apple pie,

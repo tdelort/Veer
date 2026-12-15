@@ -4,7 +4,6 @@
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
 
-#include <veer/core/singleton.h>
 #include <veer/core/math/vec.h>
 #include <veer/display/window/windowing_service.h>
 #include <veer/display/window/window.h>

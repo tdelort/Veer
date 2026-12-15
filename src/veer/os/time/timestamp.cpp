@@ -1,5 +1,4 @@
 #include "timestamp.h"
-#include "core/timestamp.h"
 
 #include <veer/core/debug.h>
 #include <veer/core/core.h>
@@ -8,7 +7,7 @@
     #error not implemented
 #endif // !defined(VEER_OS_WINDOWS)
 
-namespace veer
+namespace veer::os::time
 {
     static tick_t s_init_performance_counter_frequency() noexcept
     {
