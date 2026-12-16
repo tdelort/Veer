@@ -3,17 +3,15 @@
 #include <veer/core/containers/resizable_array.h>
 #include <veer/core/core.h>
 
-
 #include <veer/os/filesystem/path.h>
 
 namespace veer::os::filesystem
 {
-    // utility to memory map a file
-    class mmap
+    // simple utility to load a file as a big blob (readonly)
+    class file_blob
     {
     public:
-        mmap(const path& _file_path);
-        ~mmap();
+        file_blob(const path<>& _file_path);
 
         template <typename T>
         containers::span<T> get() const

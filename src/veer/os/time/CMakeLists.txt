@@ -1,4 +1,4 @@
 target_sources(veer
-	PRIVATE
+    PRIVATE
         timestamp.cpp
 )

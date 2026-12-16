@@ -111,7 +111,8 @@ namespace veer::display::render
 #if defined(_DEBUG)
         containers::string upload_debug_name(m_debug_name);
         upload_debug_name += "_upload_resource";
-        containers::wstring w_debug_name(upload_debug_name);
+        containers::wstring w_debug_name;
+        w_debug_name.append(upload_debug_name.c_str());
         get_api_handle()->SetName(w_debug_name.c_str());
         upload_alloc->SetName(w_debug_name.c_str());
 #endif // defined(_DEBUG)
@@ -259,7 +260,8 @@ namespace veer::display::render
         if (m_api_handle != nullptr)
         {
 #if defined(_DEBUG)
-            containers::wstring w_debug_name(m_debug_name);
+            containers::wstring w_debug_name;
+            w_debug_name.append(m_debug_name.c_str());
             get_api_handle()->SetName(w_debug_name.c_str());
             if (m_resource_alloc)
                 m_resource_alloc->SetName(w_debug_name.c_str());

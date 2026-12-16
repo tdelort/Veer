@@ -33,6 +33,9 @@ namespace veer
     template <typename T>
     concept FloatingPoint = std::is_floating_point_v<T>;
 
+    template <typename T>
+    concept ConvertibleChar = std::is_same_v<T, char> || std::is_same_v<T, wchar_t>;
+
     // concept for an allocator class that will allocate some raw bytes from the OS
     template <typename T>
     concept SystemAllocator = requires(T a, T::size_type n, T::pointer p) {

@@ -1,12 +1,16 @@
 #pragma once
 
+#include <veer/core/c_string_utils.h>
 #include <veer/core/concepts.h>
-#include <veer/core/core.h>
 #include <veer/core/containers/span.h>
+#include <veer/core/core.h>
+#include <veer/core/debug.h>
+#include <veer/core/math/math.h>
 #include <veer/core/veer_system_allocator.h>
 
 namespace veer::containers
 {
+
     // not a specialization (using private inheritance) of resizable_array since I plan to implement short string
     // optimisation)
     template <typename CHAR_TYPE, SystemAllocator ALLOCATOR = veer::veer_system_allocator>
@@ -93,11 +97,19 @@ namespace veer::containers
         void push_back(const CHAR_TYPE& _val);
         void pop_back();
 
-        void insert(iterator _pos, const CHAR_TYPE& _elem);
-        template <typename INPUT_ITERATOR>
-        void insert(iterator _pos, INPUT_ITERATOR _first, INPUT_ITERATOR _last);
+        template <typename OTHER_CHAR_TYPE>
+        void insert(iterator _pos, const OTHER_CHAR_TYPE& _elem);
+        template <typename OTHER_CHAR_TYPE>
+        void insert(iterator _pos, const OTHER_CHAR_TYPE* _c_str);
+        template <typename OTHER_CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
+        void insert(iterator _pos, base_string<OTHER_CHAR_TYPE, OTHER_ALLOCATOR>::const_iterator _first, base_string<OTHER_CHAR_TYPE, OTHER_ALLOCATOR>::const_iterator _last);
 
-        void append(const CHAR_TYPE* _str);
+        template <typename OTHER_CHAR_TYPE>
+        void append(const OTHER_CHAR_TYPE& _elem);
+        template <typename OTHER_CHAR_TYPE>
+        void append(const OTHER_CHAR_TYPE* _c_str);
+        template <typename OTHER_CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
+        void append(base_string<OTHER_CHAR_TYPE, OTHER_ALLOCATOR>::const_iterator _first, base_string<OTHER_CHAR_TYPE, OTHER_ALLOCATOR>::const_iterator _last);
 
         size_t erase(size_t _i);
         iterator erase(iterator _it);
@@ -124,7 +136,23 @@ namespace veer::containers
         void grow();
         void grow(size_t _min_capacity_needed);
         void alloc(size_t _new_capacity);
-    
+
+    private:
+        void insert(
+            iterator _pos,
+            span<const CHAR_TYPE> _source
+        );
+
+        void insert(
+            iterator _pos,
+            span<const char> _source
+        ) requires std::is_same_v<CHAR_TYPE, wchar_t>;
+
+        void insert(
+            iterator _pos,
+            span<const wchar_t> _source
+        ) requires std::is_same_v<CHAR_TYPE, char>;
+
     private:
         size_t m_size{0u};
         size_t m_capacity{0u};
@@ -133,42 +161,9 @@ namespace veer::containers
         ALLOCATOR m_allocator{};
     };
 
-    class string : public base_string<char>
-    {
-    public:
-        using base_string::base_string;
-    };
+    using string = base_string<char>;
 
-    class wstring : public base_string<wchar_t>
-    {
-    public:
-        using base_string::base_string;
-
-        wstring(base_string<char> _string)
-        {
-            grow(_string.size());
-            size_t converted_chars_count = 0;
-            mbstowcs_s(&converted_chars_count, str(), capacity() + 1u, _string.str(), _string.size());
-            resize(converted_chars_count);
-        }
-    };
-
-    template <typename CHAR_TYPE>
-    struct string_utils
-    {
-        static constexpr size_t s_length(const CHAR_TYPE* _str);
-
-        static constexpr int s_compare(const CHAR_TYPE* _a, const CHAR_TYPE* _b);
-        static constexpr int s_compare_n(const CHAR_TYPE* _a, const CHAR_TYPE* _b, size_t _count);
-
-        static constexpr bool s_contains(const CHAR_TYPE* _str, CHAR_TYPE _char);
-        static constexpr bool s_contains(const CHAR_TYPE* _str, const CHAR_TYPE* _sub_str);
-
-        static constexpr size_t s_find(const CHAR_TYPE* _str, CHAR_TYPE _char);
-        static constexpr size_t s_find(const CHAR_TYPE* _str, const CHAR_TYPE* _sub_str);
-
-        static constexpr void s_replace(CHAR_TYPE* _str, CHAR_TYPE _from, CHAR_TYPE _to);
-    };
+    using wstring = base_string<wchar_t>;
 } // namespace veer::containers
 
 #include "string.hpp"

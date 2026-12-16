@@ -7,26 +7,31 @@
 
 namespace veer::os::filesystem
 {
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR = veer::veer_system_allocator>
-    class base_path
+    template <SystemAllocator ALLOCATOR = veer::veer_system_allocator>
+    class path
     {
-        using string_t = containers::base_string<CHAR_TYPE, ALLOCATOR>;
+#if defined(VEER_OS_WINDOWS)
+        using char_t = wchar_t;
+#else
+#error Add other OS case
+#endif 
+        using string_t = containers::base_string<char_t, ALLOCATOR>;
 
     public:
-        using value_type = CHAR_TYPE;
-        using pointer = CHAR_TYPE*;
-        using const_pointer = const CHAR_TYPE*;
-        using reference = CHAR_TYPE&;
-        using const_reference = const CHAR_TYPE&;
-        using iterator = CHAR_TYPE*;
-        using const_iterator = const CHAR_TYPE*;
+        using value_type = char_t;
+        using pointer = char_t*;
+        using const_pointer = const char_t*;
+        using reference = char_t&;
+        using const_reference = const char_t&;
+        using iterator = char_t*;
+        using const_iterator = const char_t*;
 
     public:
-        base_path();
-        base_path(const CHAR_TYPE* _c_str);
+        path();
+        path(const char_t* _c_str);
 
         template<SystemAllocator OTHER_ALLOCATOR>
-        base_path(const containers::base_string<CHAR_TYPE, OTHER_ALLOCATOR>& _str);
+        path(const containers::base_string<char_t, OTHER_ALLOCATOR>& _str);
 
         const_pointer c_str() const;
         const_iterator cbegin() const;
@@ -38,30 +43,41 @@ namespace veer::os::filesystem
         void clear();
         void destroy();
 
-        base_path& operator/=(const CHAR_TYPE* _c_str);
+        path& operator/=(const char_t* _c_str);
+        path& operator/=(const char* _c_str);
 
         template<SystemAllocator OTHER_ALLOCATOR>
-        base_path& operator/=(const containers::base_string<CHAR_TYPE, OTHER_ALLOCATOR>& _str);
+        path& operator/=(const containers::base_string<char_t, OTHER_ALLOCATOR>& _str);
+        template<SystemAllocator OTHER_ALLOCATOR>
+        path& operator/=(const containers::base_string<char, OTHER_ALLOCATOR>& _str);
 
 
-        base_path operator/(const CHAR_TYPE* _c_str);
+        path operator/(const char_t* _c_str);
+        path operator/(const char* _c_str);
 
         template<SystemAllocator OTHER_ALLOCATOR>
-        base_path operator/(const containers::base_string<CHAR_TYPE, OTHER_ALLOCATOR>& _str);
-
-        void join(const CHAR_TYPE* _c_str);
+        path operator/(const containers::base_string<char_t, OTHER_ALLOCATOR>& _str);
+        template<SystemAllocator OTHER_ALLOCATOR>
+        path operator/(const containers::base_string<char, OTHER_ALLOCATOR>& _str);
 
         template<SystemAllocator OTHER_ALLOCATOR>
-        void join(const containers::base_string<CHAR_TYPE, OTHER_ALLOCATOR>& _str);
+        void join(const containers::base_string<char_t, OTHER_ALLOCATOR>& _str);
+        template<SystemAllocator OTHER_ALLOCATOR>
+        void join(const containers::base_string<char, OTHER_ALLOCATOR>& _str);
+
+        void join(const char_t* _c_str);
+        void join(const char* _c_str);
 
     public:
-        static base_path s_cwd();
+        static path s_cwd();
+
+    private:
+        template<typename CHAR_TYPE>
+        bool validate_input(const CHAR_TYPE* _c_str);
+        void cleanup(size_t _start_pos);
     private:
         string_t m_path_string;
     };
-
-    using path = base_path<char>;
-    using wpath = base_path<wchar_t>;
 }
 
 #include "path.hpp"
