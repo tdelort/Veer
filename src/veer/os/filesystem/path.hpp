@@ -138,13 +138,6 @@ namespace veer::os::filesystem
     }
 
     template <SystemAllocator ALLOCATOR>
-    path<ALLOCATOR>& path<ALLOCATOR>::operator/=(const char* _c_str)
-    {
-        this->join(_c_str);
-        return *this;
-    }
-
-    template <SystemAllocator ALLOCATOR>
     template <SystemAllocator OTHER_ALLOCATOR>
     path<ALLOCATOR>& path<ALLOCATOR>::operator/=(const containers::base_string<char_t, OTHER_ALLOCATOR>& _str)
     {
@@ -153,23 +146,7 @@ namespace veer::os::filesystem
     }
 
     template <SystemAllocator ALLOCATOR>
-    template <SystemAllocator OTHER_ALLOCATOR>
-    path<ALLOCATOR>& path<ALLOCATOR>::operator/=(const containers::base_string<char, OTHER_ALLOCATOR>& _str)
-    {
-        this->join(_str);
-        return *this;
-    }
-
-    template <SystemAllocator ALLOCATOR>
     path<ALLOCATOR> path<ALLOCATOR>::operator/(const char_t* _c_str)
-    {
-        path<ALLOCATOR> result(*this);
-        result /= _c_str;
-        return result;
-    }
-
-    template <SystemAllocator ALLOCATOR>
-    path<ALLOCATOR> path<ALLOCATOR>::operator/(const char* _c_str)
     {
         path<ALLOCATOR> result(*this);
         result /= _c_str;
@@ -187,23 +164,7 @@ namespace veer::os::filesystem
 
     template <SystemAllocator ALLOCATOR>
     template <SystemAllocator OTHER_ALLOCATOR>
-    path<ALLOCATOR> path<ALLOCATOR>::operator/(const containers::base_string<char, OTHER_ALLOCATOR>& _str)
-    {
-        path<ALLOCATOR> result(*this);
-        result /= _str;
-        return result;
-    }
-
-    template <SystemAllocator ALLOCATOR>
-    template <SystemAllocator OTHER_ALLOCATOR>
     void path<ALLOCATOR>::join(const containers::base_string<char_t, OTHER_ALLOCATOR>& _str)
-    {
-        join(_str.c_str());
-    }
-
-    template <SystemAllocator ALLOCATOR>
-    template <SystemAllocator OTHER_ALLOCATOR>
-    void path<ALLOCATOR>::join(const containers::base_string<char, OTHER_ALLOCATOR>& _str)
     {
         join(_str.c_str());
     }
@@ -211,42 +172,36 @@ namespace veer::os::filesystem
     template <SystemAllocator ALLOCATOR>
     void path<ALLOCATOR>::join(const char_t* _c_str)
     {
-        if (!validate_input(_c_str))
-            return;
-
         const size_t prev_size = m_path_string.size();
 
-        m_path_string.push_back(windows::path_char_traits<wchar_t>::s_separator);
+        if(!m_path_string.empty())
+            m_path_string.push_back(windows::path_char_traits<char_t>::s_separator);
         m_path_string.append(_c_str);
 
-        cleanup(prev_size);
+        cleanup(prev_size == 0u ? 0u : prev_size - 1);
+
+        VEER_ASSERT(validate(), "Path is malformed");
     }
 
     template <SystemAllocator ALLOCATOR>
-    void path<ALLOCATOR>::join(const char* _c_str)
+    bool path<ALLOCATOR>::validate()
     {
-        if (!validate_input(_c_str))
-            return;
-
-        const size_t prev_size = m_path_string.size();
-
-        m_path_string.push_back(windows::path_char_traits<wchar_t>::s_separator);
-
-        m_path_string.append(_c_str);
-
-        cleanup(prev_size);
-    }
-
-    template <SystemAllocator ALLOCATOR>
-    template <typename CHAR_TYPE>
-    bool path<ALLOCATOR>::validate_input(const CHAR_TYPE* _c_str)
-    {
-        for (const CHAR_TYPE& forbidden_char : windows::path_char_traits<CHAR_TYPE>::s_forbidden_chars)
+        size_t start = 0u;
+#if defined(VEER_OS_WINDOWS)
+        // If we start with "X:\" where X is a drive letter, let's skip these for the validation
+        if(m_path_string.size() >= 3u)
         {
-            if (c_string_utils::contains<CHAR_TYPE>(_c_str, forbidden_char))
+            if(m_path_string[1u] == ':' && m_path_string[2u] == '\\')
+                start = 4u;
+        }
+#endif // defined(VEER_OS_WINDOWS)
+
+        for (const char_t& forbidden_char : windows::path_char_traits<char_t>::s_forbidden_chars)
+        {
+            if (c_string_utils::contains<char_t>(m_path_string.c_str() + start, forbidden_char))
             {
                 // casting forbidden char here is ok because it contains only ASCII chars
-                VEER_LOG_ERROR("Cannot join string to path because it contains the forbidden char \'" << (char)forbidden_char << "\'");
+                VEER_LOG_ERROR("Path contains the forbidden char \'" << (char)forbidden_char << "\'");
                 return false;
             }
         }
@@ -256,12 +211,12 @@ namespace veer::os::filesystem
     template <SystemAllocator ALLOCATOR>
     void path<ALLOCATOR>::cleanup(size_t _start_pos)
     {
-        for (const char_t& to_convert : windows::path_char_traits<wchar_t>::s_convert_to_separator)
+        for (const char_t& to_convert : windows::path_char_traits<char_t>::s_convert_to_separator)
         {
-            m_path_string.replace(to_convert, windows::path_char_traits<wchar_t>::s_separator, _start_pos);
+            m_path_string.replace(to_convert, windows::path_char_traits<char_t>::s_separator, _start_pos);
         }
 
-        const char_t s_double_separator[] = {windows::path_char_traits<wchar_t>::s_separator, windows::path_char_traits<wchar_t>::s_separator, char_t()};
+        const char_t s_double_separator[] = {windows::path_char_traits<char_t>::s_separator, windows::path_char_traits<char_t>::s_separator, char_t()};
 
 #if !defined(VEER_OS_WINDOWS)
 #error check if the \\ at the start is also valid on other OS

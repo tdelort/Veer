@@ -11,7 +11,7 @@ namespace veer::os::filesystem
     class path
     {
 #if defined(VEER_OS_WINDOWS)
-        using char_t = wchar_t;
+        using char_t = char;
 #else
 #error Add other OS case
 #endif 
@@ -44,36 +44,26 @@ namespace veer::os::filesystem
         void destroy();
 
         path& operator/=(const char_t* _c_str);
-        path& operator/=(const char* _c_str);
 
         template<SystemAllocator OTHER_ALLOCATOR>
         path& operator/=(const containers::base_string<char_t, OTHER_ALLOCATOR>& _str);
-        template<SystemAllocator OTHER_ALLOCATOR>
-        path& operator/=(const containers::base_string<char, OTHER_ALLOCATOR>& _str);
 
 
         path operator/(const char_t* _c_str);
-        path operator/(const char* _c_str);
 
         template<SystemAllocator OTHER_ALLOCATOR>
         path operator/(const containers::base_string<char_t, OTHER_ALLOCATOR>& _str);
-        template<SystemAllocator OTHER_ALLOCATOR>
-        path operator/(const containers::base_string<char, OTHER_ALLOCATOR>& _str);
 
         template<SystemAllocator OTHER_ALLOCATOR>
         void join(const containers::base_string<char_t, OTHER_ALLOCATOR>& _str);
-        template<SystemAllocator OTHER_ALLOCATOR>
-        void join(const containers::base_string<char, OTHER_ALLOCATOR>& _str);
 
         void join(const char_t* _c_str);
-        void join(const char* _c_str);
 
     public:
         static path s_cwd();
 
     private:
-        template<typename CHAR_TYPE>
-        bool validate_input(const CHAR_TYPE* _c_str);
+        bool validate();
         void cleanup(size_t _start_pos);
     private:
         string_t m_path_string;

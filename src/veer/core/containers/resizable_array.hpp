@@ -227,7 +227,7 @@ namespace veer::containers
             std::destroy_at(m_data + i);
 
         if (m_capacity < _new_size)
-            alloc(_new_size);
+            grow(_new_size);
 
         for (size_t i = m_size; i < _new_size; ++i)
             new (m_data + i) T(_new_values);
@@ -251,8 +251,6 @@ namespace veer::containers
     void resizable_array<T, ALLOCATOR>::grow()
     {
         grow(m_capacity + 1);
-        // const size_t new_capacity = m_capacity == 0u ? 8u : 2 * m_capacity;
-        // alloc(new_capacity);
     }
 
     template <typename T, SystemAllocator ALLOCATOR>

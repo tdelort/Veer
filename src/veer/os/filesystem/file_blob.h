@@ -14,9 +14,9 @@ namespace veer::os::filesystem
         file_blob(const path<>& _file_path);
 
         template <typename T>
-        containers::span<T> get() const
+        containers::span<const T> get() const
         {
-            return containers::span<T>(static_cast<const T*>(m_memory_blob.data()), (m_memory_blob.size() / sizeof(T)) * sizeof(byte_t));
+            return containers::span<const T>(static_cast<const T*>(m_memory_blob.data()), (m_memory_blob.size() / sizeof(T)) * sizeof(byte_t));
         }
 
     private:
