@@ -9,6 +9,8 @@ namespace veer
     class resource_loader
     {
     public:
+        virtual ~resource_loader() = default;
+
         virtual unique_ptr<resource> operator()() const = 0;
     };
 
@@ -18,11 +20,11 @@ namespace veer
     public:
         using resource_t = RESOURCE_TYPE;
 
-        veer::unique_ptr<resource> operator()() const
+        veer::unique_ptr<resource> operator()() const final
         {
             return veer::unique_ptr<resource_t>::make(load());
         }
     protected:
-        virtual resource_t::object_t load() = 0;
+        virtual resource_t::object_t load() const = 0;
     };
 }

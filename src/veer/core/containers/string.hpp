@@ -8,31 +8,31 @@
 
 namespace veer::containers
 {
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>::base_string()
     {
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>::base_string(const CHAR_TYPE* _str)
         : base_string()
     {
         append(_str);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>::~base_string()
     {
         destroy();
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>::base_string(const base_string<CHAR_TYPE, ALLOCATOR>& _other)
     {
         *this = _other;
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>& base_string<CHAR_TYPE, ALLOCATOR>::operator=(const base_string<CHAR_TYPE, ALLOCATOR>& _other)
     {
         if (this == &_other)
@@ -49,13 +49,13 @@ namespace veer::containers
         return *this;
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>::base_string(base_string<CHAR_TYPE, ALLOCATOR>&& _other) noexcept
     {
         *this = std::move(_other);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>& base_string<CHAR_TYPE, ALLOCATOR>::operator=(base_string<CHAR_TYPE, ALLOCATOR>&& _other) noexcept
     {
         // clean self
@@ -74,7 +74,7 @@ namespace veer::containers
         return *this;
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>& base_string<CHAR_TYPE, ALLOCATOR>::operator=(const CHAR_TYPE* _other)
     {
         clear();
@@ -82,14 +82,14 @@ namespace veer::containers
         return *this;
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>& base_string<CHAR_TYPE, ALLOCATOR>::operator+=(const CHAR_TYPE* _other)
     {
         append(_other);
         return *this;
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     CHAR_TYPE& base_string<CHAR_TYPE, ALLOCATOR>::back()
     {
         VEER_ASSERT(!empty(), "");
@@ -97,7 +97,7 @@ namespace veer::containers
         return m_data[last_index];
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     const CHAR_TYPE& base_string<CHAR_TYPE, ALLOCATOR>::back() const
     {
         VEER_ASSERT(!empty(), "");
@@ -105,13 +105,13 @@ namespace veer::containers
         return m_data[last_index];
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::push_back(const CHAR_TYPE& _val)
     {
         insert(end(), _val);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::pop_back()
     {
         if (empty())
@@ -123,8 +123,8 @@ namespace veer::containers
         m_size--;
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
-    template <typename OTHER_CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character OTHER_CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::insert(
         iterator _pos,
         base_string<OTHER_CHAR_TYPE, OTHER_ALLOCATOR>::const_iterator _first,
@@ -134,23 +134,23 @@ namespace veer::containers
         insert(_pos, span<const OTHER_CHAR_TYPE>(_first, _last - _first));
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
-    template <typename OTHER_CHAR_TYPE>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character OTHER_CHAR_TYPE>
     void base_string<CHAR_TYPE, ALLOCATOR>::insert(iterator _pos, const OTHER_CHAR_TYPE* _c_str)
     {
         if (_c_str != nullptr)
             insert(_pos, span<const OTHER_CHAR_TYPE>(_c_str, c_string_utils::length<OTHER_CHAR_TYPE>(_c_str)));
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
-    template <typename OTHER_CHAR_TYPE>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character OTHER_CHAR_TYPE>
     void base_string<CHAR_TYPE, ALLOCATOR>::insert(iterator _pos, const OTHER_CHAR_TYPE& _elem)
     {
         insert(_pos, span<const OTHER_CHAR_TYPE>(_elem));
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
-    template <typename OTHER_CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character OTHER_CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::append(
         base_string<OTHER_CHAR_TYPE, OTHER_ALLOCATOR>::const_iterator _first,
         base_string<OTHER_CHAR_TYPE, OTHER_ALLOCATOR>::const_iterator _last
@@ -159,22 +159,22 @@ namespace veer::containers
         insert(end(), _first, _last);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
-    template <typename OTHER_CHAR_TYPE>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character OTHER_CHAR_TYPE>
     void base_string<CHAR_TYPE, ALLOCATOR>::append(const OTHER_CHAR_TYPE* _c_str)
     {
         if (_c_str != nullptr)
             insert(end(), _c_str);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
-    template <typename OTHER_CHAR_TYPE>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character OTHER_CHAR_TYPE>
     void base_string<CHAR_TYPE, ALLOCATOR>::append(const OTHER_CHAR_TYPE& _elem)
     {
         insert(end(), _elem);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     size_t base_string<CHAR_TYPE, ALLOCATOR>::erase(size_t _i)
     {
         VEER_ASSERT(_i < size(), "Index out of bounds");
@@ -193,7 +193,7 @@ namespace veer::containers
         return index;
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>::iterator base_string<CHAR_TYPE, ALLOCATOR>::erase(iterator _it)
     {
         VEER_ASSERT(_it >= begin() && _it < end() && size() != 0u, "Iterator out of bounds");
@@ -202,14 +202,14 @@ namespace veer::containers
         return begin() + erase(_it - begin());
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::reserve(size_t _new_capacity)
     {
         if (_new_capacity != 0)
             alloc(_new_capacity);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::resize(size_t _new_size, const_reference _new_values /*= T()*/)
     {
         for (size_t i = _new_size; i < m_size; ++i)
@@ -224,7 +224,7 @@ namespace veer::containers
         m_size = _new_size;
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::clear()
     {
         for (size_t i = 0; i < m_size; ++i)
@@ -236,7 +236,7 @@ namespace veer::containers
         m_size = 0u;
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::destroy()
     {
         clear();
@@ -245,21 +245,21 @@ namespace veer::containers
             m_allocator.deallocate(m_data);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     int base_string<CHAR_TYPE, ALLOCATOR>::compare(const CHAR_TYPE* _str, size_t _offset /*=0u*/) const
     {
         VEER_ASSERT(_offset < size(), "_offset outside of string, will cause out of bounds access");
         return c_string_utils::compare<CHAR_TYPE>(m_data + _offset, _str);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     template <SystemAllocator OTHER_ALLOCATOR>
     int base_string<CHAR_TYPE, ALLOCATOR>::compare(const base_string<CHAR_TYPE, OTHER_ALLOCATOR>& _str, size_t _offset /*=0u*/) const
     {
         return compare(_str.c_str());
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>::iterator base_string<CHAR_TYPE, ALLOCATOR>::find(CHAR_TYPE _char, size_t _offset /*=0u*/) const
     {
         VEER_ASSERT(_offset < size(), "_offset outside of string, will cause out of bounds access");
@@ -273,7 +273,7 @@ namespace veer::containers
         return begin() + pos;
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>::iterator base_string<CHAR_TYPE, ALLOCATOR>::find(const CHAR_TYPE* _sub_str, size_t _offset /*=0u*/) const
     {
         VEER_ASSERT(_offset < size(), "_offset outside of string, will cause out of bounds access");
@@ -285,14 +285,14 @@ namespace veer::containers
         return begin() + pos;
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     template <SystemAllocator OTHER_ALLOCATOR>
     base_string<CHAR_TYPE, ALLOCATOR>::iterator base_string<CHAR_TYPE, ALLOCATOR>::find(const base_string<CHAR_TYPE, OTHER_ALLOCATOR>& _str, size_t _offset /*=0u*/) const
     {
         return find(_str.c_str(), _offset);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::replace(CHAR_TYPE _from, CHAR_TYPE _to, size_t _offset /*= 0u*/)
     {
         VEER_ASSERT(_offset < size(), "_offset outside of string, will cause out of bounds access");
@@ -300,7 +300,19 @@ namespace veer::containers
         c_string_utils::replace<CHAR_TYPE>(m_data + _offset, _from, _to);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
+    bool base_string<CHAR_TYPE, ALLOCATOR>::operator<(const base_string<CHAR_TYPE, ALLOCATOR>& _other) const
+    {
+        return (compare(_other.c_str()) < 0u);
+    }
+
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
+    bool base_string<CHAR_TYPE, ALLOCATOR>::operator==(const base_string<CHAR_TYPE, ALLOCATOR>& _other) const
+    {
+        return (compare(_other.c_str()) == 0u);
+    }
+
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::grow(size_t _min_capacity_needed)
     {
         static constexpr size_t s_default_capacity = 8ull;
@@ -311,13 +323,13 @@ namespace veer::containers
         alloc(new_capacity);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::grow()
     {
         grow(m_capacity + 1);
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::alloc(size_t _new_capacity)
     {
         VEER_ASSERT(_new_capacity > m_size, "base_string::alloc call with new_capacity (" << _new_capacity << ") smaller than size " << m_size << " !");
@@ -344,7 +356,7 @@ namespace veer::containers
             m_data[i] = CHAR_TYPE();
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::insert(
         base_string<CHAR_TYPE, ALLOCATOR>::iterator _pos,
         span<const CHAR_TYPE> _source
@@ -370,7 +382,7 @@ namespace veer::containers
         std::memcpy(m_data + index, _source.data(), count * sizeof(CHAR_TYPE));
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::insert(
         base_string<CHAR_TYPE, ALLOCATOR>::iterator _pos,
         span<const char> _source
@@ -402,7 +414,7 @@ namespace veer::containers
         VEER_ASSERT(converted_chars_count == dest_count, "mbstowcs_s : expected number of chars converted is wrong");
     }
 
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR>
     void base_string<CHAR_TYPE, ALLOCATOR>::insert(
         base_string<CHAR_TYPE, ALLOCATOR>::iterator _pos,
         span<const wchar_t> _source

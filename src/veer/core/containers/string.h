@@ -13,7 +13,7 @@ namespace veer::containers
 
     // not a specialization (using private inheritance) of resizable_array since I plan to implement short string
     // optimisation)
-    template <typename CHAR_TYPE, SystemAllocator ALLOCATOR = veer::veer_system_allocator>
+    template <Character CHAR_TYPE, SystemAllocator ALLOCATOR = veer::veer_system_allocator>
     class base_string
     {
     public:
@@ -97,18 +97,18 @@ namespace veer::containers
         void push_back(const CHAR_TYPE& _val);
         void pop_back();
 
-        template <typename OTHER_CHAR_TYPE>
+        template <Character OTHER_CHAR_TYPE>
         void insert(iterator _pos, const OTHER_CHAR_TYPE& _elem);
-        template <typename OTHER_CHAR_TYPE>
+        template <Character OTHER_CHAR_TYPE>
         void insert(iterator _pos, const OTHER_CHAR_TYPE* _c_str);
-        template <typename OTHER_CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
+        template <Character OTHER_CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
         void insert(iterator _pos, base_string<OTHER_CHAR_TYPE, OTHER_ALLOCATOR>::const_iterator _first, base_string<OTHER_CHAR_TYPE, OTHER_ALLOCATOR>::const_iterator _last);
 
-        template <typename OTHER_CHAR_TYPE>
+        template <Character OTHER_CHAR_TYPE>
         void append(const OTHER_CHAR_TYPE& _elem);
-        template <typename OTHER_CHAR_TYPE>
+        template <Character OTHER_CHAR_TYPE>
         void append(const OTHER_CHAR_TYPE* _c_str);
-        template <typename OTHER_CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
+        template <Character OTHER_CHAR_TYPE, SystemAllocator OTHER_ALLOCATOR>
         void append(base_string<OTHER_CHAR_TYPE, OTHER_ALLOCATOR>::const_iterator _first, base_string<OTHER_CHAR_TYPE, OTHER_ALLOCATOR>::const_iterator _last);
 
         size_t erase(size_t _i);
@@ -131,6 +131,9 @@ namespace veer::containers
         iterator find(const base_string<CHAR_TYPE, OTHER_ALLOCATOR>& _str, size_t _offset = 0u) const;
 
         void replace(CHAR_TYPE _from, CHAR_TYPE _to, size_t _offset = 0u);
+
+        bool operator<(const base_string<CHAR_TYPE, ALLOCATOR>& _other) const;
+        bool operator==(const base_string<CHAR_TYPE, ALLOCATOR>& _other) const;
 
     protected:
         void grow();

@@ -25,6 +25,9 @@ namespace veer
     concept Derives = std::is_base_of_v<BASE, DERIVED>;
 
     template <typename T>
+    concept Character = std::is_same_v<T, char> || std::is_same_v<T, wchar_t> || std::is_same_v<T, char8_t> || std::is_same_v<T, char16_t> || std::is_same_v<T, char32_t>;
+
+    template <typename T>
     concept Arithmetic = std::is_arithmetic_v<T>;
 
     template <typename T>

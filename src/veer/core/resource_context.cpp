@@ -13,7 +13,7 @@ namespace veer
 
     resource* resource_context::get(const char* _name) const
     {
-        resource_map_t::iterator it = m_resources.get(_name);
+        resource_map_t::const_iterator it = m_resources.get(_name);
         if(it == m_resources.end())
             return nullptr;
         return it->m_value.get();

@@ -71,6 +71,17 @@ namespace veer::containers
             return m_data[_i];
         }
 
+        span<T> as_span()
+        {
+            return span<T>(data(), size());
+        }
+
+        span<const T> as_cspan() const
+        {
+            return span<const T>(data(), size());
+        }
+
+    public:
         // public so that it can be init using default ctors
         T m_data[N];
 
